@@ -229,13 +229,17 @@ public class RecipeController {
     }
 
     private RecipeWebDTO toDTO(Recipe recipe) {
-        List<IngredientDTO> ings = recipe.getIngredients().stream()
-            .map(i -> new IngredientDTO(i.getName(), i.getQuantity(), i.getUnit(), i.getNotes()))
-            .collect(Collectors.toList());
+        List<IngredientDTO> ings = recipe.getIngredients() == null
+            ? List.of()
+            : recipe.getIngredients().stream()
+                .map(i -> new IngredientDTO(i.getName(), i.getQuantity(), i.getUnit(), i.getNotes()))
+                .collect(Collectors.toList());
 
-        List<InstructionDTO> insts = recipe.getInstructions().stream()
-            .map(i -> new InstructionDTO(i.getStepNumber(), i.getInstructionText()))
-            .collect(Collectors.toList());
+        List<InstructionDTO> insts = recipe.getInstructions() == null
+            ? List.of()
+            : recipe.getInstructions().stream()
+                .map(i -> new InstructionDTO(i.getStepNumber(), i.getInstructionText()))
+                .collect(Collectors.toList());
 
         String author = recipeService.resolveAuthorUsername(recipe);
 

@@ -23,7 +23,7 @@ services:
     image: postgres:16-alpine
     container_name: chefbot-postgres
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5434}:5432"
     environment:
       - POSTGRES_DB=chefbot
       - POSTGRES_USER=postgres

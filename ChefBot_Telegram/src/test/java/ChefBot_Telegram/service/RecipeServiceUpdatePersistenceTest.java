@@ -126,7 +126,6 @@ class RecipeServiceUpdatePersistenceTest {
 
         assertEquals(1, updated.getIngredients().size());
         assertEquals("Adoçante", updated.getIngredients().get(0).getName());
-        assertSame(updated, updated.getIngredients().get(0).getRecipe());
     }
 
     @Test

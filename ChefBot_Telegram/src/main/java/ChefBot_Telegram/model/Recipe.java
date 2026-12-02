@@ -1,6 +1,8 @@
 package ChefBot_Telegram.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,12 +38,12 @@ public class Recipe {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @OneToMany(mappedBy = "recipe", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    @org.hibernate.annotations.Fetch(org.hibernate.annotations.FetchMode.SUBSELECT)
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "ingredients")
     private List<Ingredient> ingredients = new ArrayList<>();
 
-    @OneToMany(mappedBy = "recipe", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    @org.hibernate.annotations.Fetch(org.hibernate.annotations.FetchMode.SUBSELECT)
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "instructions")
     private List<Instruction> instructions = new ArrayList<>();
 
     public Recipe() {}
@@ -52,13 +54,17 @@ public class Recipe {
     }
 
     public void addIngredient(Ingredient ingredient) {
-        ingredients.add(ingredient);
-        ingredient.setRecipe(this);
+        if (this.ingredients == null) {
+            this.ingredients = new ArrayList<>();
+        }
+        this.ingredients.add(ingredient);
     }
 
     public void addInstruction(Instruction instruction) {
-        instructions.add(instruction);
-        instruction.setRecipe(this);
+        if (this.instructions == null) {
+            this.instructions = new ArrayList<>();
+        }
+        this.instructions.add(instruction);
     }
 
     // Getters and Setters

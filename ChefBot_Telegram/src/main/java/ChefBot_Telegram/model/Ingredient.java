@@ -1,45 +1,22 @@
 package ChefBot_Telegram.model;
 
-import jakarta.persistence.*;
+import java.util.Objects;
 
-@Entity
-@Table(name = "ingredients")
 public class Ingredient {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "recipe_id", nullable = false)
-    private Recipe recipe;
-
-    @Column(nullable = false)
     private String name;
-
     private String quantity;
-
     private String unit;
-
     private String notes;
 
     public Ingredient() {}
 
-    public Ingredient(Long id, Recipe recipe, String name, String quantity, String unit, String notes) {
-        this.id = id;
-        this.recipe = recipe;
+    public Ingredient(String name, String quantity, String unit, String notes) {
         this.name = name;
         this.quantity = quantity;
         this.unit = unit;
         this.notes = notes;
     }
-
-    // Getters and Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-
-    public Recipe getRecipe() { return recipe; }
-    public void setRecipe(Recipe recipe) { this.recipe = recipe; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
@@ -52,4 +29,19 @@ public class Ingredient {
 
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Ingredient that)) return false;
+        return Objects.equals(name, that.name)
+            && Objects.equals(quantity, that.quantity)
+            && Objects.equals(unit, that.unit)
+            && Objects.equals(notes, that.notes);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, quantity, unit, notes);
+    }
 }

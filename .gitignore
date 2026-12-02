@@ -25,3 +25,6 @@ application.properties
 **/src/main/resources/application.properties
 !**/src/main/resources/application.properties.example
 !**/src/test/resources/application.properties
+
+# Local-only notes & tasks
+tasks/

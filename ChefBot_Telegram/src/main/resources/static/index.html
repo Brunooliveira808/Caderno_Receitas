@@ -86,15 +86,22 @@
       70% { box-shadow: 0 0 0 16px rgba(239, 68, 68, 0); }
       100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
     }
+    .waveform-bar {
+      transition: height 75ms ease-out;
+      min-height: 4px;
+    }
     .safe-bottom {
       padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    .toast-layer {
+      z-index: 9999;
     }
   </style>
 </head>
 <body class="text-neutral-800 antialiased font-sans select-none bg-neutral-100">
 
-  <!-- TOAST CONTAINER FLUTUANTE (UI Otimista & Notificações) -->
-  <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-sm"></div>
+  <!-- TOAST CONTAINER FLUTUANTE (UI Otimista & Notificações — sempre acima de modais) -->
+  <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 toast-layer flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-sm"></div>
 
   <!-- APP CONTAINER (Mobile Frame Centralizado em telas grandes) -->
   <div class="max-w-md mx-auto min-h-screen flex flex-col bg-white shadow-xl relative pb-24">
@@ -381,7 +388,7 @@
 
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-xl font-black text-neutral-900 flex items-center gap-2">
-            <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i>
+            <i data-lucide="book-plus" class="w-5 h-5 text-amber-500"></i>
             Adicionar ao Caderno
           </h2>
           <button onclick="closeAddModal()" class="p-2 text-neutral-400 hover:text-neutral-700 rounded-full hover:bg-neutral-100">
@@ -392,7 +399,7 @@
         <!-- Seletor de Modo: Áudio vs Texto -->
         <div class="flex bg-neutral-100 p-1 rounded-2xl mb-5">
           <button id="tab-btn-audio" onclick="setAddMode('audio')" class="flex-1 py-2 rounded-xl text-xs font-bold transition bg-white text-neutral-900 shadow-sm flex items-center justify-center gap-1.5">
-            <i data-lucide="mic" class="w-4 h-4 text-red-500"></i> Gravar Áudio
+            <i data-lucide="mic" class="w-4 h-4 text-amber-500"></i> Gravar Áudio
           </button>
           <button id="tab-btn-text" onclick="setAddMode('text')" class="flex-1 py-2 rounded-xl text-xs font-bold transition text-neutral-500 hover:text-neutral-800 flex items-center justify-center gap-1.5">
             <i data-lucide="type" class="w-4 h-4"></i> Digitar Texto
@@ -402,15 +409,21 @@
         <!-- MODO ÁUDIO -->
         <div id="add-mode-audio" class="flex flex-col items-center py-6 gap-4">
           <div class="relative">
-            <button id="btn-record-audio" onclick="toggleAudioRecording()" class="w-24 h-24 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-200 transition transform active:scale-95">
+            <button id="btn-record-audio" type="button" onclick="toggleAudioRecording()" aria-label="Iniciar gravação de áudio" class="w-24 h-24 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 flex items-center justify-center shadow-lg shadow-amber-200 transition transform active:scale-95">
               <i id="mic-icon" data-lucide="mic" class="w-10 h-10"></i>
             </button>
+          </div>
+          <!-- Barra de gravação estilo WhatsApp (Waveform + Cronômetro) -->
+          <div id="audio-recorder-bar" class="hidden w-full max-w-xs bg-red-50/90 border border-red-200/80 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shrink-0"></span>
+            <span id="record-timer" class="font-mono text-xs font-bold text-red-700 tabular-nums shrink-0 min-w-[40px]">00:00</span>
+            <div id="audio-waveform" class="flex-1 flex items-center justify-between gap-[3px] h-7 overflow-hidden" aria-hidden="true"></div>
           </div>
           <p id="record-status" class="text-xs font-medium text-neutral-500 text-center">Toque no microfone e fale os ingredientes e o modo de preparo!</p>
           <div id="audio-preview-container" class="hidden w-full flex flex-col gap-2 mt-2">
             <audio id="audio-preview" controls class="w-full"></audio>
             <button id="btn-send-audio" onclick="sendAudioRecipe()" class="w-full py-3.5 bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold rounded-2xl shadow-md transition flex items-center justify-center gap-2">
-              <i data-lucide="sparkles" class="w-5 h-5 text-red-600"></i> Extrair Receita com IA
+              <i data-lucide="chef-hat" class="w-5 h-5 text-amber-950"></i> Extrair Receita com IA
             </button>
           </div>
         </div>
@@ -424,8 +437,14 @@
             class="w-full p-4 border border-neutral-200 rounded-2xl text-sm focus:outline-none focus:border-amber-400 resize-none font-sans"
           ></textarea>
           <button id="btn-send-text" onclick="sendTextRecipe()" class="w-full py-3.5 bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold rounded-2xl shadow-md transition flex items-center justify-center gap-2">
-            <i data-lucide="sparkles" class="w-5 h-5 text-red-600"></i> Extrair e Salvar com IA
+            <i data-lucide="chef-hat" class="w-5 h-5 text-amber-950"></i> Extrair e Salvar com IA
           </button>
+        </div>
+
+        <!-- Alerta de Erro Inline no Modal de Adicionar Receita -->
+        <div id="add-error-msg" role="alert" class="hidden mt-3 p-3.5 rounded-2xl bg-red-50 text-red-700 text-xs font-semibold border border-red-200 flex items-start gap-2.5">
+          <i data-lucide="alert-circle" class="w-4 h-4 text-red-600 shrink-0 mt-0.5"></i>
+          <span id="add-error-text" class="leading-relaxed"></span>
         </div>
 
         <!-- Loading de Processamento IA -->
@@ -531,11 +550,21 @@
                 Esqueci minha senha
               </button>
             </div>
-            <input type="password" id="auth-password" minlength="6" placeholder="Mínimo 6 caracteres" class="w-full p-3 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400">
+            <div class="relative">
+              <input type="password" id="auth-password" minlength="6" placeholder="Mínimo 6 caracteres" class="w-full p-3 pr-11 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400">
+              <button type="button" id="btn-toggle-auth-password" onclick="togglePasswordVisibility('auth-password', this)" aria-label="Mostrar senha" title="Mostrar senha" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-neutral-400 hover:text-neutral-700 rounded-lg transition">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
           </div>
           <div id="auth-confirm-password-container" class="hidden">
             <label class="block text-xs font-bold mb-1 text-neutral-700">Confirme sua Senha</label>
-            <input type="password" id="auth-confirm-password" minlength="6" placeholder="Repita a senha" class="w-full p-3 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400">
+            <div class="relative">
+              <input type="password" id="auth-confirm-password" minlength="6" placeholder="Repita a senha" class="w-full p-3 pr-11 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400">
+              <button type="button" id="btn-toggle-auth-confirm-password" onclick="togglePasswordVisibility('auth-confirm-password', this)" aria-label="Mostrar senha" title="Mostrar senha" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-neutral-400 hover:text-neutral-700 rounded-lg transition">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
           </div>
           <div id="auth-reset-token-container" class="hidden">
             <label class="block text-xs font-bold mb-1 text-neutral-700">Código de Recuperação (Token)</label>
@@ -1021,6 +1050,153 @@
     let mediaRecorder = null;
     let audioChunks = [];
     let audioBlob = null;
+    let audioStream = null;
+    let audioContext = null;
+    let audioAnalyser = null;
+    let waveformRafId = null;
+    let recordTimerInterval = null;
+    let recordSeconds = 0;
+    let lastRecordedDuration = '00:00';
+    const WAVEFORM_BAR_COUNT = 24;
+
+    function formatRecordTime(totalSeconds) {
+      const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+      const secs = String(totalSeconds % 60).padStart(2, '0');
+      return `${mins}:${secs}`;
+    }
+
+    function setRecordButtonState(isRecording) {
+      const btn = document.getElementById('btn-record-audio');
+      if (!btn) return;
+      if (isRecording) {
+        btn.className = 'w-24 h-24 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-200 ring-4 ring-red-200 transition transform active:scale-95 pulse-record';
+        btn.setAttribute('aria-label', 'Parar gravação de áudio');
+        btn.innerHTML = '<i id="mic-icon" data-lucide="square" class="w-8 h-8 text-white fill-white"></i>';
+      } else {
+        btn.className = 'w-24 h-24 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 flex items-center justify-center shadow-lg shadow-amber-200 transition transform active:scale-95';
+        btn.setAttribute('aria-label', 'Iniciar gravação de áudio');
+        btn.innerHTML = '<i id="mic-icon" data-lucide="mic" class="w-10 h-10"></i>';
+      }
+      safeCreateIcons();
+    }
+
+    function initWaveformBars() {
+      const container = document.getElementById('audio-waveform');
+      if (!container) return [];
+      container.innerHTML = '';
+      const bars = [];
+      for (let i = 0; i < WAVEFORM_BAR_COUNT; i++) {
+        const bar = document.createElement('span');
+        bar.className = 'waveform-bar w-1 rounded-full bg-red-500/85';
+        bar.style.height = '4px';
+        container.appendChild(bar);
+        bars.push(bar);
+      }
+      return bars;
+    }
+
+    function startWaveformAndTimer(stream) {
+      stopWaveformAndTimer();
+
+      const barContainer = document.getElementById('audio-recorder-bar');
+      const timerEl = document.getElementById('record-timer');
+      if (barContainer) barContainer.classList.remove('hidden');
+
+      recordSeconds = 0;
+      lastRecordedDuration = '00:00';
+      if (timerEl) timerEl.innerText = '00:00';
+
+      recordTimerInterval = setInterval(() => {
+        recordSeconds += 1;
+        lastRecordedDuration = formatRecordTime(recordSeconds);
+        if (timerEl) timerEl.innerText = lastRecordedDuration;
+      }, 1000);
+
+      const bars = initWaveformBars();
+      const history = new Array(WAVEFORM_BAR_COUNT).fill(4);
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        audioContext = new AudioCtx();
+        const source = audioContext.createMediaStreamSource(stream);
+        audioAnalyser = audioContext.createAnalyser();
+        audioAnalyser.fftSize = 128;
+        audioAnalyser.smoothingTimeConstant = 0.65;
+        source.connect(audioAnalyser);
+
+        const timeData = new Uint8Array(audioAnalyser.fftSize);
+        let lastSampleTs = 0;
+
+        const animateWaveform = (ts) => {
+          if (!audioAnalyser) return;
+          if (ts - lastSampleTs >= 65) {
+            lastSampleTs = ts;
+            audioAnalyser.getByteTimeDomainData(timeData);
+            let sumSquares = 0;
+            for (let i = 0; i < timeData.length; i++) {
+              const normalized = (timeData[i] - 128) / 128;
+              sumSquares += normalized * normalized;
+            }
+            const rms = Math.sqrt(sumSquares / timeData.length);
+            // Silêncio -> altura mínima (4px); voz -> cresce proporcionalmente até 28px
+            const heightPx = rms < 0.015 ? 4 : Math.min(28, Math.max(6, Math.round(4 + rms * 145)));
+            history.shift();
+            history.push(heightPx);
+
+            for (let i = 0; i < bars.length; i++) {
+              bars[i].style.height = `${history[i]}px`;
+            }
+          }
+          waveformRafId = requestAnimationFrame(animateWaveform);
+        };
+
+        waveformRafId = requestAnimationFrame(animateWaveform);
+      } catch (err) {
+        // Fallback silencioso: mantém o cronômetro e as barras mínimas visíveis
+      }
+    }
+
+    function stopWaveformAndTimer() {
+      if (waveformRafId) {
+        cancelAnimationFrame(waveformRafId);
+        waveformRafId = null;
+      }
+      if (recordTimerInterval) {
+        clearInterval(recordTimerInterval);
+        recordTimerInterval = null;
+      }
+      if (audioContext) {
+        try {
+          if (audioContext.state !== 'closed') {
+            audioContext.close();
+          }
+        } catch (e) {}
+        audioContext = null;
+      }
+      audioAnalyser = null;
+
+      const barContainer = document.getElementById('audio-recorder-bar');
+      if (barContainer) barContainer.classList.add('hidden');
+    }
+
+    function showAddError(message) {
+      const box = document.getElementById('add-error-msg');
+      const textEl = document.getElementById('add-error-text');
+      if (box && textEl) {
+        textEl.innerText = message;
+        box.classList.remove('hidden');
+        safeCreateIcons();
+      }
+    }
+
+    function clearAddError() {
+      const box = document.getElementById('add-error-msg');
+      const textEl = document.getElementById('add-error-text');
+      if (box) box.classList.add('hidden');
+      if (textEl) textEl.innerText = '';
+    }
 
     function openAddModal() {
       if (!getAuthToken()) {
@@ -1028,17 +1204,20 @@
         return;
       }
       document.getElementById('modal-add').classList.remove('hidden');
+      clearAddError();
       setAddMode('audio');
       resetAudioRecording();
     }
 
     function closeAddModal() {
       document.getElementById('modal-add').classList.add('hidden');
+      clearAddError();
       resetAudioRecording();
     }
 
     function setAddMode(mode) {
       currentAddMode = mode;
+      clearAddError();
       const btnAudio = document.getElementById('tab-btn-audio');
       const btnText = document.getElementById('tab-btn-text');
       const modeAudio = document.getElementById('add-mode-audio');
@@ -1050,6 +1229,9 @@
         modeAudio.classList.remove('hidden');
         modeText.classList.add('hidden');
       } else {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          resetAudioRecording();
+        }
         btnText.className = 'flex-1 py-2 rounded-xl text-xs font-bold transition bg-white text-neutral-900 shadow-sm flex items-center justify-center gap-1.5';
         btnAudio.className = 'flex-1 py-2 rounded-xl text-xs font-bold transition text-neutral-500 hover:text-neutral-800 flex items-center justify-center gap-1.5';
         modeText.classList.remove('hidden');
@@ -1059,46 +1241,67 @@
     }
 
     async function toggleAudioRecording() {
-      const btn = document.getElementById('btn-record-audio');
       const status = document.getElementById('record-status');
 
       if (mediaRecorder && mediaRecorder.state === 'recording') {
         mediaRecorder.stop();
-        btn.classList.remove('pulse-record');
-        status.innerText = 'Gravação finalizada. Clique em Extrair Receita com IA abaixo!';
+        stopWaveformAndTimer();
+        setRecordButtonState(false);
+        status.innerText = `Gravação finalizada (${lastRecordedDuration}). Ouça abaixo ou clique em Extrair Receita com IA!`;
         return;
       }
 
       try {
+        clearAddError();
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioStream = stream;
         audioChunks = [];
+        audioBlob = null;
+        document.getElementById('audio-preview-container').classList.add('hidden');
+
         mediaRecorder = new MediaRecorder(stream);
-        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
         mediaRecorder.onstop = () => {
-          audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-          const audioUrl = URL.createObjectURL(audioBlob);
-          const preview = document.getElementById('audio-preview');
-          preview.src = audioUrl;
-          document.getElementById('audio-preview-container').classList.remove('hidden');
+          if (audioChunks.length > 0) {
+            audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            const audioUrl = URL.createObjectURL(audioBlob);
+            const preview = document.getElementById('audio-preview');
+            preview.src = audioUrl;
+            document.getElementById('audio-preview-container').classList.remove('hidden');
+          }
           stream.getTracks().forEach(t => t.stop());
+          if (audioStream === stream) audioStream = null;
         };
 
         mediaRecorder.start();
-        btn.classList.add('pulse-record');
-        status.innerText = 'Gravando... Fale os ingredientes e passos com clareza!';
+        setRecordButtonState(true);
+        startWaveformAndTimer(stream);
+        status.innerText = 'Gravando... Fale os ingredientes e o modo de preparo. Toque acima para parar!';
       } catch (e) {
+        stopWaveformAndTimer();
+        setRecordButtonState(false);
         showToast('Permissão de microfone negada ou não suportada.', 'error');
       }
     }
 
     function resetAudioRecording() {
+      stopWaveformAndTimer();
       if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.onstop = null;
         mediaRecorder.stop();
+      }
+      if (audioStream) {
+        audioStream.getTracks().forEach(t => t.stop());
+        audioStream = null;
       }
       mediaRecorder = null;
       audioChunks = [];
       audioBlob = null;
-      document.getElementById('btn-record-audio').classList.remove('pulse-record');
+      recordSeconds = 0;
+      lastRecordedDuration = '00:00';
+      setRecordButtonState(false);
       document.getElementById('record-status').innerText = 'Toque no microfone e fale os ingredientes e o modo de preparo!';
       document.getElementById('audio-preview-container').classList.add('hidden');
       document.getElementById('text-recipe-input').value = '';
@@ -1106,6 +1309,7 @@
 
     async function sendAudioRecipe() {
       if (!audioBlob) return;
+      clearAddError();
       setAiProcessing(true);
       const formData = new FormData();
       formData.append('audio', audioBlob, 'recipe.webm');
@@ -1116,16 +1320,21 @@
           headers: authHeaders(),
           body: formData
         });
-        const data = await res.json();
+        let data = {};
+        try { data = await res.json(); } catch (_) {}
         if (res.ok) {
           closeAddModal();
           showToast('Receita transcrita e criada com sucesso! 🍲', 'success');
           fetchRecipes();
         } else {
-          showToast(data.error || 'Erro ao processar áudio.', 'error');
+          const errMsg = data.error || data.message || 'Não foi possível extrair uma receita deste áudio.';
+          showAddError(errMsg);
+          showToast(errMsg, 'error');
         }
       } catch (e) {
-        showToast('Erro ao se conectar com a IA.', 'error');
+        const errMsg = 'Erro ao se conectar com a IA. Tente novamente.';
+        showAddError(errMsg);
+        showToast(errMsg, 'error');
       } finally {
         setAiProcessing(false);
       }
@@ -1134,6 +1343,7 @@
     async function sendTextRecipe() {
       const text = document.getElementById('text-recipe-input').value.trim();
       if (!text) return;
+      clearAddError();
       setAiProcessing(true);
 
       try {
@@ -1142,16 +1352,21 @@
           headers: authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ text })
         });
-        const data = await res.json();
+        let data = {};
+        try { data = await res.json(); } catch (_) {}
         if (res.ok) {
           closeAddModal();
           showToast('Receita extraída e salva com sucesso! 📝', 'success');
           fetchRecipes();
         } else {
-          showToast(data.error || 'Erro ao extrair receita.', 'error');
+          const errMsg = data.error || data.message || 'Não foi possível extrair uma receita deste texto.';
+          showAddError(errMsg);
+          showToast(errMsg, 'error');
         }
       } catch (e) {
-        showToast('Erro ao se conectar com o servidor.', 'error');
+        const errMsg = 'Erro ao se conectar com o servidor. Tente novamente.';
+        showAddError(errMsg);
+        showToast(errMsg, 'error');
       } finally {
         setAiProcessing(false);
       }
@@ -1238,6 +1453,35 @@
     }
 
     // 10. MODAL AUTENTICAÇÃO
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input || !btn) return;
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      btn.setAttribute('aria-label', isHidden ? 'Ocultar senha' : 'Mostrar senha');
+      btn.setAttribute('title', isHidden ? 'Ocultar senha' : 'Mostrar senha');
+      btn.innerHTML = `<i data-lucide="${isHidden ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+      safeCreateIcons();
+    }
+
+    function resetPasswordVisibility() {
+      const pairs = [
+        ['auth-password', 'btn-toggle-auth-password'],
+        ['auth-confirm-password', 'btn-toggle-auth-confirm-password']
+      ];
+      pairs.forEach(([inputId, btnId]) => {
+        const input = document.getElementById(inputId);
+        const btn = document.getElementById(btnId);
+        if (input) input.type = 'password';
+        if (btn) {
+          btn.setAttribute('aria-label', 'Mostrar senha');
+          btn.setAttribute('title', 'Mostrar senha');
+          btn.innerHTML = '<i data-lucide="eye" class="w-4 h-4"></i>';
+        }
+      });
+      safeCreateIcons();
+    }
+
     function openAuthModal() {
       const modal = document.getElementById('modal-auth');
       if (modal) {
@@ -1254,6 +1498,7 @@
         modal.classList.add('hidden');
         modal.style.display = 'none';
       }
+      resetPasswordVisibility();
     }
 
     function toggleAuthMode() {
@@ -1262,6 +1507,7 @@
 
     function setAuthMode(mode) {
       authMode = mode;
+      resetPasswordVisibility();
       const titleEl = document.getElementById('auth-modal-title');
       const submitBtn = document.getElementById('auth-submit-btn');
       const toggleBtn = document.getElementById('auth-toggle-mode-btn');

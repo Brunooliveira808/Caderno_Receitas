@@ -29,6 +29,9 @@ Este diretório contém o plano completo, detalhado e modular de correções e m
 | [TASK_17_SPRING_CACHE_E_PERFORMANCE_BACKEND.md](file:///home/bruno/meusProjetos/ChefBot_Telegram/tasks/TASK_17_SPRING_CACHE_E_PERFORMANCE_BACKEND.md) | **Spring Cache & Consultas Otimizadas** | `@Cacheable`, `@CacheEvict`, cache em memória no Spring Boot para mitigar latência do banco na nuvem |
 | [TASK_18_OPTIMISTIC_UI_E_FEEDBACK_ASSINCRONO.md](file:///home/bruno/meusProjetos/ChefBot_Telegram/tasks/TASK_18_OPTIMISTIC_UI_E_FEEDBACK_ASSINCRONO.md) | **UI Otimista & Toasts Não Bloqueantes** | Resposta visual imediata (0ms) ao seguir, alternar visibilidade e puxar receitas, com rollback em caso de falha |
 | [TASK_19_MODO_COZINHA_E_COMPARTILHAMENTO.md](file:///home/bruno/meusProjetos/ChefBot_Telegram/tasks/TASK_19_MODO_COZINHA_E_COMPARTILHAMENTO.md) | **Modo Cozinha & Compartilhamento** | Tela sempre ativa (WakeLock), checklist de ingredientes e compartilhamento nativo |
+| [TASK_20_UX_GRAVACAO_AUDIO_WAVEFORM.md](file:///home/bruno/meusProjetos/ChefBot_Telegram/tasks/TASK_20_UX_GRAVACAO_AUDIO_WAVEFORM.md) | **UX de Gravação de Áudio (Waveform & Timer)** | Botão vermelho com mudança de estado/cor ao gravar, barrinhas dinâmicas estilo WhatsApp e cronômetro |
+| [TASK_21_CORRECAO_ZINDEX_ERROS_MODAIS.md](file:///home/bruno/meusProjetos/ChefBot_Telegram/tasks/TASK_21_CORRECAO_ZINDEX_ERROS_MODAIS.md) | **Correção de Z-Index & Erros em Modais** | Exibir Toast de erro acima do modal borrado e adicionar alerta inline no modal de adicionar receita |
+| [TASK_22_BOTAO_VISUALIZAR_SENHA_AUTH.md](file:///home/bruno/meusProjetos/ChefBot_Telegram/tasks/TASK_22_BOTAO_VISUALIZAR_SENHA_AUTH.md) | **Botão Visualizar Senha (Login & Cadastro)** | Ícone de olho para mostrar/ocultar senha nos campos de Login, Cadastro e Redefinição |
 
 ---
 

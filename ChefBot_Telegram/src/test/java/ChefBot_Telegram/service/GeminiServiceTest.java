@@ -6,9 +6,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 
 class GeminiServiceTest {
 
@@ -159,5 +166,116 @@ class GeminiServiceTest {
         });
 
         assertTrue(exception.getMessage().contains("não retornou nenhuma resposta válida"));
+    }
+
+    @Test
+    @DisplayName("Deve incluir maxOutputTokens e fileData ao montar payload para Gemini Files API")
+    void shouldBuildAudioFilePayloadWithMaxOutputTokens() {
+        var payload = geminiService.buildAudioFilePayload(
+            "https://generativelanguage.googleapis.com/v1beta/files/audio123",
+            "audio/mp4; codecs=mp4a.40.2"
+        );
+
+        assertNotNull(payload.get("system_instruction"));
+        var genConfig = (java.util.Map<?, ?>) payload.get("generationConfig");
+        assertEquals("application/json", genConfig.get("responseMimeType"));
+        assertEquals(0.1, genConfig.get("temperature"));
+        assertEquals(8192, genConfig.get("maxOutputTokens"));
+
+        var contents = (java.util.List<?>) payload.get("contents");
+        var firstContent = (java.util.Map<?, ?>) contents.get(0);
+        var parts = (java.util.List<?>) firstContent.get("parts");
+        var filePart = (java.util.Map<?, ?>) parts.get(0);
+        var fileData = (java.util.Map<?, ?>) filePart.get("fileData");
+        assertEquals("audio/mp4", fileData.get("mimeType"));
+        assertEquals("https://generativelanguage.googleapis.com/v1beta/files/audio123", fileData.get("fileUri"));
+    }
+
+    @Test
+    @DisplayName("Deve usar inlineData para áudio pequeno sem acionar Files API")
+    void shouldUseInlineDataForSmallAudio() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        GeminiService service = new GeminiService(builder.build(), objectMapper);
+        ReflectionTestUtils.setField(service, "apiKey", "test-key");
+        ReflectionTestUtils.setField(service, "primaryModel", "gemini-3.1-flash-lite");
+        service.setInlineAudioMaxBytes(1024);
+
+        String geminiJson = """
+            {
+              "candidates": [{
+                "content": {
+                  "parts": [{
+                    "text": "{\\"isRecipe\\": true, \\"title\\": \\"Omelete Rápido\\", \\"category\\": \\"café da manhã\\", \\"transcription\\": \\"2 ovos e sal\\", \\"ingredients\\": [], \\"instructions\\": []}"
+                  }]
+                }
+              }]
+            }
+            """;
+
+        server.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=test-key"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().string(containsString("\"inlineData\"")))
+            .andRespond(withSuccess(geminiJson, MediaType.APPLICATION_JSON));
+
+        RecipeResponseDTO result = service.extractRecipeFromAudio(new byte[100], "audio/webm;codecs=opus");
+
+        server.verify();
+        assertTrue(result.isRecipe());
+        assertEquals("Omelete Rápido", result.title());
+    }
+
+    @Test
+    @DisplayName("Deve usar Gemini Files API com upload e cleanup DELETE para áudios maiores que o limiar")
+    void shouldUseGeminiFilesApiAndCleanupForLargeAudio() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        GeminiService service = new GeminiService(builder.build(), objectMapper);
+        ReflectionTestUtils.setField(service, "apiKey", "test-key");
+        ReflectionTestUtils.setField(service, "primaryModel", "gemini-3.1-flash-lite");
+        service.setInlineAudioMaxBytes(64);
+
+        String uploadResponse = """
+            {
+              "file": {
+                "name": "files/long-audio-123",
+                "uri": "https://generativelanguage.googleapis.com/v1beta/files/long-audio-123",
+                "state": "ACTIVE"
+              }
+            }
+            """;
+
+        String geminiJson = """
+            {
+              "candidates": [{
+                "content": {
+                  "parts": [{
+                    "text": "{\\"isRecipe\\": true, \\"title\\": \\"Feijoada Completa\\", \\"category\\": \\"almoço\\", \\"transcription\\": \\"Resumo da feijoada\\", \\"ingredients\\": [], \\"instructions\\": []}"
+                  }]
+                }
+              }]
+            }
+            """;
+
+        server.expect(requestTo("https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=media&key=test-key"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(header("Content-Type", "audio/mp4"))
+            .andRespond(withSuccess(uploadResponse, MediaType.APPLICATION_JSON));
+
+        server.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=test-key"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().string(containsString("\"fileData\"")))
+            .andExpect(content().string(containsString("https://generativelanguage.googleapis.com/v1beta/files/long-audio-123")))
+            .andRespond(withSuccess(geminiJson, MediaType.APPLICATION_JSON));
+
+        server.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/files/long-audio-123?key=test-key"))
+            .andExpect(method(HttpMethod.DELETE))
+            .andRespond(withSuccess());
+
+        RecipeResponseDTO result = service.extractRecipeFromAudio(new byte[256], "audio/mp4");
+
+        server.verify();
+        assertTrue(result.isRecipe());
+        assertEquals("Feijoada Completa", result.title());
     }
 }

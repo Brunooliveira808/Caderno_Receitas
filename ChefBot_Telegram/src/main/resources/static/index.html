@@ -1240,6 +1240,44 @@
       safeCreateIcons();
     }
 
+    let audioObjectUrl = null;
+    let audioMimeType = 'audio/webm';
+
+    function getPreferredAudioMimeType() {
+      if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+        return '';
+      }
+      const candidates = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+        'audio/ogg;codecs=opus'
+      ];
+      return candidates.find(type => MediaRecorder.isTypeSupported(type)) || '';
+    }
+
+    function getAudioFileExtension(mimeType) {
+      const clean = (mimeType || '').toLowerCase();
+      if (clean.includes('mp4') || clean.includes('aac') || clean.includes('m4a')) return 'm4a';
+      if (clean.includes('ogg') || clean.includes('opus')) return 'ogg';
+      return 'webm';
+    }
+
+    function formatAudioSize(bytes) {
+      if (!bytes || bytes <= 0) return '0 KB';
+      if (bytes < 1024 * 1024) {
+        return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      }
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function revokeAudioPreviewUrl() {
+      if (audioObjectUrl) {
+        URL.revokeObjectURL(audioObjectUrl);
+        audioObjectUrl = null;
+      }
+    }
+
     async function toggleAudioRecording() {
       const status = document.getElementById('record-status');
 
@@ -1247,35 +1285,61 @@
         mediaRecorder.stop();
         stopWaveformAndTimer();
         setRecordButtonState(false);
-        status.innerText = `Gravação finalizada (${lastRecordedDuration}). Ouça abaixo ou clique em Extrair Receita com IA!`;
+        status.innerText = `Gravação finalizada (${lastRecordedDuration}). Preparando prévia...`;
         return;
       }
 
       try {
         clearAddError();
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              channelCount: 1,
+              echoCancellation: true,
+              noiseSuppression: true
+            }
+          });
+        } catch (_) {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+
         audioStream = stream;
         audioChunks = [];
         audioBlob = null;
+        revokeAudioPreviewUrl();
         document.getElementById('audio-preview-container').classList.add('hidden');
 
-        mediaRecorder = new MediaRecorder(stream);
+        const preferredMime = getPreferredAudioMimeType();
+        const recorderOptions = { audioBitsPerSecond: 32000 };
+        if (preferredMime) recorderOptions.mimeType = preferredMime;
+
+        try {
+          mediaRecorder = new MediaRecorder(stream, recorderOptions);
+        } catch (_) {
+          mediaRecorder = new MediaRecorder(stream);
+        }
+
+        const activeRecorder = mediaRecorder;
         mediaRecorder.ondataavailable = (e) => {
           if (e.data && e.data.size > 0) audioChunks.push(e.data);
         };
         mediaRecorder.onstop = () => {
           if (audioChunks.length > 0) {
-            audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-            const audioUrl = URL.createObjectURL(audioBlob);
+            audioMimeType = activeRecorder.mimeType || preferredMime || 'audio/webm';
+            audioBlob = new Blob(audioChunks, { type: audioMimeType });
+            revokeAudioPreviewUrl();
+            audioObjectUrl = URL.createObjectURL(audioBlob);
             const preview = document.getElementById('audio-preview');
-            preview.src = audioUrl;
+            preview.src = audioObjectUrl;
             document.getElementById('audio-preview-container').classList.remove('hidden');
+            status.innerText = `Gravação finalizada (${lastRecordedDuration} • ${formatAudioSize(audioBlob.size)}). Ouça abaixo ou clique em Extrair Receita com IA!`;
           }
           stream.getTracks().forEach(t => t.stop());
           if (audioStream === stream) audioStream = null;
         };
 
-        mediaRecorder.start();
+        mediaRecorder.start(1000);
         setRecordButtonState(true);
         startWaveformAndTimer(stream);
         status.innerText = 'Gravando... Fale os ingredientes e o modo de preparo. Toque acima para parar!';
@@ -1296,9 +1360,11 @@
         audioStream.getTracks().forEach(t => t.stop());
         audioStream = null;
       }
+      revokeAudioPreviewUrl();
       mediaRecorder = null;
       audioChunks = [];
       audioBlob = null;
+      audioMimeType = 'audio/webm';
       recordSeconds = 0;
       lastRecordedDuration = '00:00';
       setRecordButtonState(false);
@@ -1312,7 +1378,9 @@
       clearAddError();
       setAiProcessing(true);
       const formData = new FormData();
-      formData.append('audio', audioBlob, 'recipe.webm');
+      const effectiveMime = audioBlob.type || audioMimeType || 'audio/webm';
+      const ext = getAudioFileExtension(effectiveMime);
+      formData.append('audio', audioBlob, `recipe.${ext}`);
 
       try {
         const res = await fetch('/api/recipes/from-audio', {
@@ -1327,7 +1395,16 @@
           showToast('Receita transcrita e criada com sucesso! 🍲', 'success');
           fetchRecipes();
         } else {
-          const errMsg = data.error || data.message || 'Não foi possível extrair uma receita deste áudio.';
+          let errMsg = data.error || data.message;
+          if (!errMsg) {
+            if (res.status === 413) {
+              errMsg = 'O arquivo de áudio excede o limite máximo permitido (50 MB). Tente gravar um áudio mais curto.';
+            } else if (res.status === 504) {
+              errMsg = 'O processamento demorou mais que o esperado. Tente novamente com um áudio um pouco menor.';
+            } else {
+              errMsg = 'Não foi possível extrair uma receita deste áudio.';
+            }
+          }
           showAddError(errMsg);
           showToast(errMsg, 'error');
         }

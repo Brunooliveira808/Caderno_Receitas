@@ -34,6 +34,11 @@ public class GeminiService {
     @Value("${gemini.model.primary:gemini-3.1-flash-lite}")
     private String primaryModel;
 
+    static final int INLINE_AUDIO_MAX_BYTES = 8 * 1024 * 1024;
+    private static final int MAX_OUTPUT_TOKENS = 8192;
+
+    private int inlineAudioMaxBytes = INLINE_AUDIO_MAX_BYTES;
+
     // Modelos ativos suportados pela API Generative Language do Google
     private static final List<String> FALLBACK_MODELS = List.of(
         "gemini-3.1-flash-lite",
@@ -53,7 +58,8 @@ public class GeminiService {
         - Se contiver uma receita (mesmo curta, simples ou falada informalmente), retorne "isRecipe": true.
 
         2. TRANSCRIÇÃO DA FALA / TEXTO ORIGINAL ("transcription"):
-        - Se for áudio, registre no campo "transcription" a transcrição fiel e completa do que o usuário disse, corrigindo apenas pontuação básica.
+        - Se for áudio curto (até ~2 minutos), registre no campo "transcription" a transcrição fiel do que o usuário disse, corrigindo apenas pontuação básica.
+        - Se for áudio longo (vários minutos), registre no campo "transcription" um resumo fiel e conciso focado nas informações culinárias (ingredientes, medidas, dicas e etapas de preparo), evitando repetir pausas, hesitações ou conversas paralelas para manter a resposta objetiva e completa.
         - Se for texto, reproduza o texto original do usuário.
 
         3. CATEGORIZAÇÃO OFICIAL:
@@ -190,7 +196,8 @@ public class GeminiService {
             ),
             "generationConfig", Map.of(
                 "responseMimeType", "application/json",
-                "temperature", 0.1
+                "temperature", 0.1,
+                "maxOutputTokens", MAX_OUTPUT_TOKENS
             )
         );
     }
@@ -209,15 +216,46 @@ public class GeminiService {
                         "mimeType", cleanMime,
                         "data", base64Audio
                     )),
-                    Map.of("text", "Ouça o áudio com atenção, preencha o campo 'transcription' com o que foi falado e extraia a receita estruturada no formato JSON especificado.")
+                    Map.of("text", "Ouça o áudio com atenção, preencha o campo 'transcription' conforme as regras e extraia a receita estruturada no formato JSON especificado.")
                 ))
             ),
             "generationConfig", Map.of(
                 "responseMimeType", "application/json",
-                "temperature", 0.1
+                "temperature", 0.1,
+                "maxOutputTokens", MAX_OUTPUT_TOKENS
             )
         );
     }
+
+    Map<String, Object> buildAudioFilePayload(String fileUri, String mimeType) {
+        String cleanMime = sanitizeAudioMimeType(mimeType);
+
+        return Map.of(
+            "system_instruction", Map.of(
+                "parts", List.of(Map.of("text", SYSTEM_PROMPT))
+            ),
+            "contents", List.of(
+                Map.of("parts", List.of(
+                    Map.of("fileData", Map.of(
+                        "mimeType", cleanMime,
+                        "fileUri", fileUri
+                    )),
+                    Map.of("text", "Ouça o áudio completo com atenção, preencha o campo 'transcription' conforme as regras e extraia a receita estruturada no formato JSON especificado.")
+                ))
+            ),
+            "generationConfig", Map.of(
+                "responseMimeType", "application/json",
+                "temperature", 0.1,
+                "maxOutputTokens", MAX_OUTPUT_TOKENS
+            )
+        );
+    }
+
+    void setInlineAudioMaxBytes(int inlineAudioMaxBytes) {
+        this.inlineAudioMaxBytes = inlineAudioMaxBytes;
+    }
+
+    record UploadedGeminiFile(String name, String uri, String state) {}
 
     /**
      * Extrai os dados da receita a partir de um texto digitado no Telegram.
@@ -228,11 +266,104 @@ public class GeminiService {
     }
 
     /**
-     * Extrai os dados da receita a partir de um arquivo de áudio recebido pelo Telegram.
+     * Extrai os dados da receita a partir de um arquivo de áudio recebido pela Web ou Telegram.
+     * Áudios menores que o limiar configurado usam inlineData (1 requisição);
+     * áudios maiores usam automaticamente a Gemini Files API com limpeza ao final.
      */
     public RecipeResponseDTO extractRecipeFromAudio(byte[] audioBytes, String mimeType) {
-        log.info("Processando áudio recebido (MIME original: {})", mimeType);
-        return callGeminiWithFallback(buildAudioPayload(audioBytes, mimeType));
+        String cleanMime = sanitizeAudioMimeType(mimeType);
+        log.info("Processando áudio recebido ({} bytes, MIME original: {}, sanitizado: {})",
+            audioBytes != null ? audioBytes.length : 0, mimeType, cleanMime);
+
+        if (audioBytes == null || audioBytes.length <= inlineAudioMaxBytes) {
+            return callGeminiWithFallback(buildAudioPayload(audioBytes, cleanMime));
+        }
+
+        UploadedGeminiFile uploaded = uploadAudioToFilesApi(audioBytes, cleanMime);
+        try {
+            waitUntilGeminiFileActive(uploaded);
+            return callGeminiWithFallback(buildAudioFilePayload(uploaded.uri(), cleanMime));
+        } finally {
+            deleteGeminiFileQuietly(uploaded.name());
+        }
+    }
+
+    UploadedGeminiFile uploadAudioToFilesApi(byte[] audioBytes, String cleanMime) {
+        String uploadUrl = "https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=media&key=" + apiKey;
+        try {
+            log.info("Enviando áudio grande ({} bytes) via Gemini Files API...", audioBytes.length);
+            String responseBody = restClient.post()
+                .uri(uploadUrl)
+                .contentType(MediaType.parseMediaType(cleanMime))
+                .body(audioBytes)
+                .retrieve()
+                .body(String.class);
+
+            JsonNode root = objectMapper.readTree(responseBody);
+            JsonNode fileNode = root.has("file") ? root.path("file") : root;
+            String name = fileNode.path("name").asText(null);
+            String uri = fileNode.path("uri").asText(null);
+            String state = fileNode.path("state").asText("ACTIVE");
+
+            if (uri == null || uri.isBlank()) {
+                throw new RuntimeException("A Gemini Files API não retornou file.uri válido.");
+            }
+            log.info("Áudio enviado com sucesso à Gemini Files API (name={}, state={})", name, state);
+            return new UploadedGeminiFile(name, uri, state);
+        } catch (Exception e) {
+            log.error("Falha ao enviar áudio para a Gemini Files API: {}", e.getMessage(), e);
+            throw new RuntimeException("Não foi possível enviar o áudio grande para processamento na IA.", e);
+        }
+    }
+
+    private void waitUntilGeminiFileActive(UploadedGeminiFile uploaded) {
+        if (uploaded == null || uploaded.name() == null || uploaded.name().isBlank()) {
+            return;
+        }
+        String currentState = uploaded.state();
+        int maxAttempts = 15;
+        int attempt = 0;
+
+        while ("PROCESSING".equalsIgnoreCase(currentState) && attempt < maxAttempts) {
+            attempt++;
+            try {
+                Thread.sleep(2000);
+                String statusUrl = "https://generativelanguage.googleapis.com/v1beta/" + uploaded.name() + "?key=" + apiKey;
+                String statusBody = restClient.get()
+                    .uri(statusUrl)
+                    .retrieve()
+                    .body(String.class);
+                JsonNode root = objectMapper.readTree(statusBody);
+                JsonNode fileNode = root.has("file") ? root.path("file") : root;
+                currentState = fileNode.path("state").asText("ACTIVE");
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (Exception e) {
+                log.warn("Erro ao consultar estado do arquivo na Gemini Files API: {}", e.getMessage());
+                return;
+            }
+        }
+
+        if ("FAILED".equalsIgnoreCase(currentState)) {
+            throw new RuntimeException("O processamento do áudio falhou na Gemini Files API.");
+        }
+    }
+
+    void deleteGeminiFileQuietly(String fileName) {
+        if (fileName == null || fileName.isBlank()) {
+            return;
+        }
+        try {
+            String deleteUrl = "https://generativelanguage.googleapis.com/v1beta/" + fileName + "?key=" + apiKey;
+            restClient.delete()
+                .uri(deleteUrl)
+                .retrieve()
+                .toBodilessEntity();
+            log.info("Arquivo temporário removido da Gemini Files API: {}", fileName);
+        } catch (Exception e) {
+            log.warn("Não foi possível remover arquivo temporário {} da Gemini Files API: {}", fileName, e.getMessage());
+        }
     }
 
     /**

@@ -1,4 +1,4 @@
-# Multi-stage Dockerfile para ChefBot Culinário
+# Multi-stage Dockerfile para ChefCat
 
 # Stage 1: Build
 FROM eclipse-temurin:21-jdk-alpine AS builder

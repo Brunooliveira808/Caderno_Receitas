@@ -1,6 +1,6 @@
-# 🚀 Guia de Deploy em Nuvem do ChefBot Culinário
+# 🚀 Guia de Deploy em Nuvem do ChefCat
 
-Este guia explica como colocar o **ChefBot Culinário** em produção na nuvem de forma gratuita ou de baixíssimo custo (Render ou Railway), permitindo que você e sua família acessem o aplicativo Web/PWA no celular e o Bot do Telegram 24 horas por dia.
+Este guia explica como colocar o **ChefCat** em produção na nuvem de forma gratuita ou de baixíssimo custo (Render ou Railway), permitindo que você e sua família acessem o aplicativo Web/PWA no celular 24 horas por dia.
 
 ---
 
@@ -28,7 +28,7 @@ O [Render](https://render.com) oferece suporte nativo a Docker e bancos de dados
 
 ### 2. Criar o Web Service
 1. No dashboard, clique em **New +** > **Web Service**.
-2. Conecte o seu repositório GitHub (`ChefBot_Telegram`).
+2. Conecte o seu repositório GitHub.
 3. Configure o serviço:
    - **Root Directory**: `ChefBot_Telegram`
    - **Runtime**: `Docker`
@@ -53,7 +53,7 @@ O [Railway](https://railway.app) permite subir com 1 clique usando Docker e Post
 
 1. Acesse o Railway e crie um **New Project**.
 2. Adicione um **PostgreSQL Database**.
-3. No mesmo projeto, adicione um **GitHub Repo** selecionando `ChefBot_Telegram`.
+3. No mesmo projeto, adicione o **GitHub Repo** do ChefCat.
 4. Em **Variables** do serviço da aplicação, adicione:
    - `SPRING_PROFILES_ACTIVE`: `prod`
    - `DATABASE_URL`: `jdbc:${{Postgres.DATABASE_URL}}`

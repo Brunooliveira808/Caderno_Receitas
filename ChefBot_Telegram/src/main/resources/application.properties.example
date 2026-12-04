@@ -1,4 +1,4 @@
-spring.application.name=ChefBot_Telegram
+spring.application.name=ChefCat
 
 # Telegram Bot Credentials (obtenha com @BotFather no Telegram e passe via env)
 telegram.bot.token=${TELEGRAM_BOT_TOKEN:}

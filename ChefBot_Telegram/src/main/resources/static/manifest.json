@@ -1,6 +1,6 @@
 {
-  "name": "ChefBot Culinário",
-  "short_name": "ChefBot",
+  "name": "ChefCat — Caderno de Receitas",
+  "short_name": "ChefCat",
   "description": "Seu Caderno Inteligente de Receitas com IA",
   "start_url": "/",
   "display": "standalone",

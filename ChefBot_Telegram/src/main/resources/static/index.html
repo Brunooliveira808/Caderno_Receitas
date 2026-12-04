@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>ChefBot Culinário</title>
+  <title>ChefCat — Caderno de Receitas</title>
 
   <!-- PWA Meta Tags -->
   <link rel="manifest" href="/manifest.json">
@@ -14,7 +14,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="ChefBot">
+  <meta name="apple-mobile-web-app-title" content="ChefCat">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
 
   <!-- Tailwind CSS CDN (Carregamento ultra-rápido via edge Cloudflare) -->
@@ -277,7 +277,7 @@
         <div class="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mb-4">
           <i data-lucide="user-check" class="w-8 h-8"></i>
         </div>
-        <h3 class="font-black text-lg text-neutral-900">Acesse sua conta ChefBot</h3>
+        <h3 class="font-black text-lg text-neutral-900">Acesse sua conta ChefCat</h3>
         <p class="text-xs text-neutral-500 mt-1 max-w-xs mb-6">
           Entre ou cadastre-se para salvar receitas na nuvem, seguir outros chefs e compartilhar suas criações culinárias.
         </p>
@@ -520,7 +520,7 @@
             <div class="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700">
               <i data-lucide="chef-hat" class="w-5 h-5"></i>
             </div>
-            <h3 id="auth-modal-title" class="font-black text-lg text-neutral-900">Entrar no ChefBot</h3>
+            <h3 id="auth-modal-title" class="font-black text-lg text-neutral-900">Entrar no ChefCat</h3>
           </div>
           <button onclick="closeAuthModal()" class="p-1.5 text-neutral-400 hover:text-neutral-700 rounded-full hover:bg-neutral-100">
             <i data-lucide="x" class="w-5 h-5"></i>
@@ -1607,7 +1607,7 @@
       passCont.classList.remove('hidden');
 
       if (mode === 'login') {
-        titleEl.innerText = 'Entrar no ChefBot';
+        titleEl.innerText = 'Entrar no ChefCat';
         emailLabel.innerText = 'E-mail ou @Username';
         passLabel.innerText = 'Senha';
         submitBtn.innerText = 'Entrar';

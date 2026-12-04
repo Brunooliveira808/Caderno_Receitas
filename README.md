@@ -1,4 +1,4 @@
-# 📖 Caderno de Receitas — Assistente Culinário Inteligente com IA
+# 🐱 ChefCat — Caderno de Receitas Inteligente com IA
 
 > **Aplicativo web moderno (PWA) para organização e extração de receitas culinárias potencializado por Inteligência Artificial Multimodal (Google Gemini).**
 
@@ -35,7 +35,7 @@ A aplicação está hospedada e ativa no Render. Você pode acessar diretamente 
 
 ## 📌 Sobre o Projeto
 
-O **Caderno de Receitas** é uma aplicação desenvolvida para eliminar o atrito de cadastrar e organizar receitas culinárias. Em vez de preencher formulários manuais longos, o usuário pode simplesmente **gravar uma nota de voz pelo microfone** ou **colar um texto informal**.
+O **ChefCat** é uma aplicação desenvolvida para eliminar o atrito de cadastrar e organizar receitas culinárias. Em vez de preencher formulários manuais longos, o usuário pode simplesmente **gravar uma nota de voz pelo microfone** ou **colar um texto informal**.
 
 Através de engenharia de prompt estruturada com a IA Multimodal do **Google Gemini**, a aplicação interpreta o conteúdo, extrai o título com fidelidade, categoriza os ingredientes com suas respectivas medidas, enumera os passos de preparo, estima tempos e porções, e organiza tudo de forma padronizada no caderno pessoal do usuário.
 

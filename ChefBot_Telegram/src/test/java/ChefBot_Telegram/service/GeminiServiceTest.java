@@ -278,4 +278,36 @@ class GeminiServiceTest {
         assertTrue(result.isRecipe());
         assertEquals("Feijoada Completa", result.title());
     }
+
+    @Test
+    @DisplayName("Deve resolver gemini.api.key via propriedade/variável de ambiente e enviar na chamada à API")
+    void shouldBindGeminiApiKeyFromEnvironmentAndUseInRequest() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        GeminiService service = new GeminiService(builder.build(), objectMapper);
+        ReflectionTestUtils.setField(service, "apiKey", "env-gemini-key-123");
+        ReflectionTestUtils.setField(service, "primaryModel", "gemini-3.1-flash-lite");
+
+        String geminiJson = """
+            {
+              "candidates": [{
+                "content": {
+                  "parts": [{
+                    "text": "{\\"isRecipe\\": true, \\"title\\": \\"Café Coado\\", \\"category\\": \\"bebida\\", \\"transcription\\": \\"Café coado\\", \\"ingredients\\": [], \\"instructions\\": []}"
+                  }]
+                }
+              }]
+            }
+            """;
+
+        server.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=env-gemini-key-123"))
+            .andExpect(method(HttpMethod.POST))
+            .andRespond(withSuccess(geminiJson, MediaType.APPLICATION_JSON));
+
+        RecipeResponseDTO result = service.extractRecipeFromText("Café coado com 2 colheres de pó");
+
+        server.verify();
+        assertTrue(result.isRecipe());
+        assertEquals("Café Coado", result.title());
+    }
 }

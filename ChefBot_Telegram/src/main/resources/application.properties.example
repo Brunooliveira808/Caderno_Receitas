@@ -1,12 +1,12 @@
 spring.application.name=ChefBot_Telegram
 
-# Telegram Bot Credentials (obtenha com @BotFather no Telegram)
-telegram.bot.token=SEU_TELEGRAM_BOT_TOKEN
-telegram.bot.username=SEU_TELEGRAM_BOT_USERNAME
+# Telegram Bot Credentials (obtenha com @BotFather no Telegram e passe via env)
+telegram.bot.token=${TELEGRAM_BOT_TOKEN:}
+telegram.bot.username=${TELEGRAM_BOT_USERNAME:SEU_TELEGRAM_BOT_USERNAME}
 
-# Google Gemini API Key (obtenha no Google AI Studio)
-gemini.api.key=SUA_GEMINI_API_KEY
-gemini.model.primary=gemini-3.1-flash-lite
+# Google Gemini API Key (obtenha no Google AI Studio e passe via env)
+gemini.api.key=${GEMINI_API_KEY:}
+gemini.model.primary=${GEMINI_MODEL:gemini-3.1-flash-lite}
 
 # Banco de dados local H2 (arquivo)
 spring.datasource.url=jdbc:h2:file:./data/chefbotdb;AUTO_SERVER=TRUE

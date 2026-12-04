@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -10,12 +10,18 @@
 
   <!-- PWA Meta Tags -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#F59E0B">
+  <meta name="theme-color" id="meta-theme-color" content="#12141A">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ChefCat">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+
+  <!-- Tipografia oficial do Design System (Varela Round + Nunito Sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Varela+Round&display=swap" rel="stylesheet">
 
   <!-- Tailwind CSS CDN (Carregamento ultra-rápido via edge Cloudflare) -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -23,15 +29,20 @@
     tailwind.config = {
       theme: {
         extend: {
+          fontFamily: {
+            display: ['"Varela Round"', '"Nunito Sans"', 'system-ui', 'sans-serif'],
+            sans: ['"Nunito Sans"', 'system-ui', 'sans-serif']
+          },
           colors: {
             chef: {
               yellow: '#F59E0B',
               yellowLight: '#FEF3C7',
               yellowHover: '#D97706',
+              terracotta: '#F97316',
               red: '#EF4444',
               redLight: '#FEE2E2',
               redHover: '#DC2626',
-              bg: '#FDFCF7'
+              bg: '#12141A'
             }
           }
         }
@@ -65,11 +76,173 @@
     }
   </script>
   <style>
+    /* Tokens Oficiais ChefBot — Dark Mode Padrão (V7) & Light Mode Alternativo (V6) */
+    :root,
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-outer: #0B0C10;
+      --bg-primary: #12141A;
+      --bg-surface: #1C2029;
+      --bg-surface-alt: #252A36;
+      --bg-input: #252A36;
+      --bg-chip: #1C2029;
+      --bg-header: rgba(18, 20, 26, 0.92);
+      --bg-nav: #181B23;
+      --accent-primary: #F97316;
+      --accent-primary-hover: #EA580C;
+      --accent-secondary: #F59E0B;
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --thumb-fallback-bg: #2B201B;
+      --pill-bg: rgba(234, 88, 12, 0.18);
+      --pill-text: #E6A47E;
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg-outer: #EAD9C7;
+      --bg-primary: #F7EADA;
+      --bg-surface: #FFFFFF;
+      --bg-surface-alt: #F3E2D0;
+      --bg-input: #FFFFFF;
+      --bg-chip: #FFFFFF;
+      --bg-header: rgba(247, 234, 218, 0.94);
+      --bg-nav: #FFFFFF;
+      --accent-primary: #EA580C;
+      --accent-primary-hover: #C2410C;
+      --accent-secondary: #F59E0B;
+      --text-primary: #1E293B;
+      --text-secondary: #64748B;
+      --border-subtle: rgba(120, 72, 36, 0.10);
+      --thumb-fallback-bg: #F6DEC6;
+      --pill-bg: #F9E3D8;
+      --pill-text: #9A4A2E;
+    }
+
+    /* Impede fundo branco do autofill do navegador em inputs escuros */
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    textarea:-webkit-autofill,
+    select:-webkit-autofill {
+      -webkit-box-shadow: 0 0 0 1000px var(--bg-input) inset !important;
+      -webkit-text-fill-color: var(--text-primary) !important;
+      caret-color: var(--text-primary) !important;
+      transition: background-color 9999s ease-out 0s;
+    }
+
     /* Estilos mobile e toques refinados */
     html, body {
-      background-color: #fafafa;
+      background-color: var(--bg-outer);
+      color: var(--text-primary);
+      font-family: 'Nunito Sans', system-ui, sans-serif;
       -webkit-tap-highlight-color: transparent;
       min-height: 100%;
+    }
+    .font-display {
+      font-family: 'Varela Round', 'Nunito Sans', system-ui, sans-serif;
+    }
+    .theme-shell {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+    }
+    .theme-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .theme-sticky-filters {
+      background-color: var(--bg-primary);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .theme-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+    .theme-modal {
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+    .theme-modal-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+    .theme-divider {
+      border-color: var(--border-subtle);
+    }
+    .theme-segmented {
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-subtle);
+    }
+    .theme-segmented-active {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .theme-btn-primary {
+      background: linear-gradient(180deg, #F59E0B 0%, #EA580C 65%, #C2410C 100%);
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+    }
+    .theme-btn-primary:hover {
+      filter: brightness(1.06);
+    }
+    .theme-input {
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .theme-input::placeholder {
+      color: var(--text-secondary);
+    }
+    .theme-input:focus {
+      border-color: var(--accent-primary);
+      background-color: var(--bg-surface);
+    }
+    .theme-chip {
+      background-color: var(--bg-chip);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    }
+    .theme-chip:hover {
+      border-color: var(--accent-primary);
+      color: var(--text-primary);
+    }
+    .theme-chip-active {
+      background-color: var(--accent-primary);
+      color: #FFFFFF;
+      border: 1px solid transparent;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.28);
+    }
+    .theme-nav {
+      background-color: var(--bg-nav);
+      border-top: 1px solid var(--border-subtle);
+    }
+    .theme-text-muted {
+      color: var(--text-secondary);
+    }
+    .theme-pill {
+      background-color: var(--pill-bg);
+      color: var(--pill-text);
+    }
+    .theme-thumb-fallback {
+      background-color: var(--thumb-fallback-bg);
+      border: 1px solid var(--border-subtle);
+    }
+    /* Botão central 3D tátil estilo Duolingo (gradiente âmbar -> terracota da V7) */
+    .btn-3d-plus {
+      background: linear-gradient(180deg, #F59E0B 0%, #EA580C 60%, #C2410C 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 5px 0 #9A3412, 0 10px 22px rgba(234, 88, 12, 0.45);
+      transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+    .btn-3d-plus:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 0 #9A3412, 0 4px 10px rgba(234, 88, 12, 0.3);
     }
     .hide-scrollbar::-webkit-scrollbar {
       display: none;
@@ -91,49 +264,52 @@
       min-height: 4px;
     }
     .safe-bottom {
-      padding-bottom: env(safe-area-inset-bottom, 16px);
+      padding-bottom: max(env(safe-area-inset-bottom, 0px), 10px);
     }
     .toast-layer {
       z-index: 9999;
     }
   </style>
 </head>
-<body class="text-neutral-800 antialiased font-sans select-none bg-neutral-100">
+<body class="antialiased font-sans select-none transition-colors duration-200">
 
   <!-- TOAST CONTAINER FLUTUANTE (UI Otimista & Notificações — sempre acima de modais) -->
   <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 toast-layer flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-sm"></div>
 
   <!-- APP CONTAINER (Mobile Frame Centralizado em telas grandes) -->
-  <div class="max-w-md mx-auto min-h-screen flex flex-col bg-white shadow-xl relative pb-24">
+  <div class="max-w-md mx-auto min-h-screen flex flex-col theme-shell shadow-2xl relative pb-24 transition-colors duration-200">
 
-    <!-- HEADER / TOPO -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-neutral-100 px-5 pt-4 pb-3">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-400 to-amber-300 flex items-center justify-center shadow-md shadow-amber-200">
-            <i data-lucide="utensils" class="w-5 h-5 text-amber-950"></i>
+    <!-- HEADER / TOPO COMPACTO (Fiel à V7) -->
+    <header class="sticky top-0 z-30 theme-header backdrop-blur-md px-4 pt-3.5 pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-full overflow-hidden flex-shrink-0 shadow-md ring-1 ring-white/10">
+            <img src="/icons/icon-192.png" alt="ChefBot" class="w-full h-full object-cover">
           </div>
-          <div>
-            <h1 id="app-header-title" class="text-lg font-black tracking-tight text-neutral-900 flex items-center gap-1.5">
-              Minhas Receitas <span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>
+          <div class="min-w-0">
+            <h1 id="app-header-title" class="font-display text-2xl font-extrabold tracking-tight leading-none truncate">
+              ChefBot
             </h1>
-            <p id="app-header-subtitle" class="text-[11px] text-neutral-500 font-medium">Seu acervo culinário pessoal</p>
+            <p id="app-header-subtitle" class="hidden text-[11px] theme-text-muted font-medium truncate mt-0.5"></p>
           </div>
         </div>
 
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-1.5 flex-shrink-0">
           <!-- Indicador discreto de sync em background -->
-          <div id="sync-indicator" class="hidden flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold animate-pulse">
-            <i data-lucide="refresh-cw" class="w-3 h-3 animate-spin text-amber-600"></i>
-            <span>Sincronizando</span>
+          <div id="sync-indicator" class="hidden flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[10px] font-bold animate-pulse">
+            <i data-lucide="refresh-cw" class="w-3 h-3 animate-spin"></i>
+            <span>Sync</span>
           </div>
+          <!-- Alternar Tema Dark/Light -->
+          <button id="btn-theme-toggle" onclick="toggleTheme()" class="p-2 rounded-full hover:bg-white/10 theme-text-muted transition" title="Alternar tema (Claro / Escuro)">
+            <i id="theme-toggle-icon" data-lucide="sun" class="w-4 h-4"></i>
+          </button>
           <!-- Botão de Atualizar -->
-          <button onclick="refreshActiveTab()" class="p-2 rounded-full hover:bg-neutral-100 text-neutral-600 transition" title="Atualizar">
-            <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+          <button onclick="refreshActiveTab()" class="p-2 rounded-full hover:bg-white/10 theme-text-muted transition" title="Atualizar">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
           <!-- Botão de Instalar App PWA -->
-          <button id="btn-install-pwa" onclick="installPWA()" class="hidden px-2 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition flex items-center gap-1 shadow-sm" title="Instalar aplicativo">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <button id="btn-install-pwa" onclick="installPWA()" class="hidden px-3.5 py-1 rounded-full border border-amber-500/60 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-xs font-semibold transition flex items-center gap-1" title="Instalar aplicativo">
             <span>Instalar</span>
           </button>
         </div>
@@ -141,92 +317,118 @@
     </header>
 
     <!-- ========================================== -->
-    <!-- ABA: MINHAS RECEITAS                       -->
+    <!-- ABA 1: CADERNO (MINHAS RECEITAS)           -->
     <!-- ========================================== -->
-    <section id="tab-my-recipes" class="flex-1 p-4 flex flex-col">
-      <!-- BOTÃO NOVO: [➕ Adicionar Receita] (Exclusivo desta aba, acima do caderno) -->
-      <div class="mb-3">
-        <button onclick="openAddModal()" class="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-amber-950 font-bold py-3 px-4 rounded-2xl shadow-md shadow-amber-200/50 flex items-center justify-center gap-2.5 transition transform active:scale-[0.98]">
-          <div class="w-6 h-6 rounded-full bg-white flex items-center justify-center text-amber-600 shadow-sm">
-            <i data-lucide="plus" class="w-4 h-4"></i>
+    <section id="tab-my-recipes" class="flex-1 flex flex-col">
+      <!-- BUSCA + FILTROS STICKY -->
+      <div class="sticky top-[68px] z-20 theme-sticky-filters px-4 pt-3 pb-2.5">
+        <!-- BARRA DE PESQUISA PESSOAL (Arredondada em pílula como V7) -->
+        <div class="relative mb-3">
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none theme-text-muted">
+            <i data-lucide="search" class="w-4 h-4"></i>
           </div>
-          <span>Adicionar Receita</span>
-          <span class="text-[11px] px-2 py-0.5 rounded-full bg-red-500 text-white font-medium ml-1">Áudio ou Texto</span>
-        </button>
-      </div>
-
-      <!-- BARRA DE PESQUISA PESSOAL -->
-      <div class="relative mb-2">
-        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
-          <i data-lucide="search" class="w-4 h-4"></i>
+          <input 
+            id="search-input" 
+            type="text" 
+            placeholder="Buscar receita ou ingrediente..." 
+            oninput="handleSearchInput(this.value)"
+            class="w-full pl-11 pr-10 py-3 theme-input rounded-full text-sm focus:outline-none transition"
+          />
+          <button 
+            id="btn-clear-search" 
+            onclick="clearSearch()" 
+            class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center theme-text-muted hover:text-orange-400 transition"
+            title="Limpar busca">
+            <i data-lucide="x-circle" class="w-4 h-4"></i>
+          </button>
         </div>
-        <input 
-          id="search-input" 
-          type="text" 
-          placeholder="Buscar no meu caderno..." 
-          oninput="handleSearchInput(this.value)"
-          class="w-full pl-10 pr-9 py-2 bg-neutral-100 hover:bg-neutral-100/80 focus:bg-white rounded-2xl text-sm text-neutral-800 placeholder-neutral-400 border border-transparent focus:border-amber-400 focus:outline-none transition shadow-inner"
-        />
-        <button 
-          id="btn-clear-search" 
-          onclick="clearSearch()" 
-          class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-neutral-600 transition"
-          title="Limpar busca">
-          <i data-lucide="x-circle" class="w-4 h-4"></i>
-        </button>
-      </div>
 
-      <!-- FILTROS POR CATEGORIA -->
-      <div id="category-container" class="mb-3 flex gap-2 overflow-x-auto hide-scrollbar py-1 text-xs font-medium">
-        <button onclick="setFilter('Todos')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition bg-amber-400 text-amber-950 shadow-sm font-semibold" data-category="Todos">
-          Todos
-        </button>
-        <button onclick="setFilter('café da manhã')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition bg-neutral-100 text-neutral-600 hover:bg-amber-100" data-category="café da manhã">
-          Café da manhã
-        </button>
-        <button onclick="setFilter('almoço')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition bg-neutral-100 text-neutral-600 hover:bg-amber-100" data-category="almoço">
-          Almoço
-        </button>
-        <button onclick="setFilter('lanche')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition bg-neutral-100 text-neutral-600 hover:bg-amber-100" data-category="lanche">
-          Lanche
-        </button>
-        <button onclick="setFilter('jantar')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition bg-neutral-100 text-neutral-600 hover:bg-amber-100" data-category="jantar">
-          Jantar
-        </button>
-        <button onclick="setFilter('ceia')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition bg-neutral-100 text-neutral-600 hover:bg-amber-100" data-category="ceia">
-          Ceia
-        </button>
-        <button onclick="setFilter('sobremesa')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition bg-neutral-100 text-neutral-600 hover:bg-amber-100" data-category="sobremesa">
-          Sobremesa
-        </button>
-        <button onclick="setFilter('bebida')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition bg-neutral-100 text-neutral-600 hover:bg-amber-100" data-category="bebida">
-          Bebidas
-        </button>
-        <button onclick="setFilter('petisco')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition bg-neutral-100 text-neutral-600 hover:bg-amber-100" data-category="petisco">
-          Petiscos
-        </button>
-        <button onclick="setFilter('molho')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition bg-neutral-100 text-neutral-600 hover:bg-amber-100" data-category="molho">
-          Molhos
-        </button>
-      </div>
-
-      <!-- LISTA DE RECEITAS PESSOAIS -->
-      <div id="loading" class="hidden flex flex-col items-center justify-center py-16 gap-3 text-neutral-400">
-        <div class="w-8 h-8 border-3 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
-        <p class="text-sm font-medium">Buscando delícias...</p>
-      </div>
-
-      <div id="empty-state" class="hidden flex flex-col items-center justify-center py-16 px-6 text-center">
-        <div class="w-16 h-16 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mb-3">
-          <i data-lucide="cooking-pot" class="w-8 h-8"></i>
+        <!-- FILTROS POR CATEGORIA (com pista visual de scroll à direita) -->
+        <div id="category-container" class="-mx-4 px-4 pr-8 flex gap-2 overflow-x-auto hide-scrollbar py-0.5 text-xs font-semibold">
+          <button onclick="setFilter('Todos')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip-active" data-category="Todos">
+            Todos
+          </button>
+          <button onclick="setFilter('café da manhã')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip" data-category="café da manhã">
+            Café da manhã
+          </button>
+          <button onclick="setFilter('almoço')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip" data-category="almoço">
+            Almoço
+          </button>
+          <button onclick="setFilter('lanche')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip" data-category="lanche">
+            Lanche
+          </button>
+          <button onclick="setFilter('jantar')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip" data-category="jantar">
+            Jantar
+          </button>
+          <button onclick="setFilter('ceia')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip" data-category="ceia">
+            Ceia
+          </button>
+          <button onclick="setFilter('sobremesa')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip" data-category="sobremesa">
+            Sobremesa
+          </button>
+          <button onclick="setFilter('bebida')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip" data-category="bebida">
+            Bebidas
+          </button>
+          <button onclick="setFilter('petisco')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip" data-category="petisco">
+            Petiscos
+          </button>
+          <button onclick="setFilter('molho')" class="category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip" data-category="molho">
+            Molhos
+          </button>
         </div>
-        <h3 class="font-bold text-neutral-800 text-base">Nenhuma receita nesta categoria</h3>
-        <p class="text-xs text-neutral-500 mt-1 max-w-xs">Adicione uma receita clicando no botão acima ou fale pelo microfone!</p>
       </div>
 
-      <div id="recipe-list" class="flex flex-col gap-3">
-        <!-- Cards inseridos dinamicamente -->
+      <!-- CONTEÚDO DA LISTA -->
+      <div class="px-4 pt-3 pb-4 flex-1 flex flex-col">
+        <!-- Cabeçalho da Seção com Contador (Fiel à V7) -->
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-display text-base font-bold tracking-tight">
+            Minhas Receitas (<span id="recipes-count">0</span>)
+          </h2>
+        </div>
+
+        <!-- LISTA DE RECEITAS PESSOAIS -->
+        <div id="loading" class="hidden flex flex-col items-center justify-center py-16 gap-3 theme-text-muted">
+          <div class="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-sm font-medium">Buscando delícias...</p>
+        </div>
+
+        <div id="empty-state" class="hidden flex flex-col items-center justify-center py-12 px-6 text-center">
+          <img src="/icons/cat-sleeping.png" alt="Gatinho Chef dormindo" class="w-36 h-auto mx-auto mb-4 drop-shadow-xl">
+          <h3 class="font-display font-bold text-base">Nenhuma receita nesta categoria</h3>
+          <p class="text-xs theme-text-muted mt-1 max-w-xs">Toque no botão <span class="text-orange-500 font-bold">+</span> abaixo para adicionar uma receita por áudio ou texto!</p>
+        </div>
+
+        <div id="recipe-list" class="flex flex-col gap-3">
+          <!-- Cards inseridos dinamicamente -->
+        </div>
       </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ABA 2: VÍDEOS (Feed estilo Reels - Em breve) -->
+    <!-- ========================================== -->
+    <section id="tab-videos" class="hidden flex-1 p-6 flex flex-col items-center justify-center text-center">
+      <div class="w-20 h-20 rounded-3xl theme-thumb-fallback flex items-center justify-center mb-4 text-4xl shadow-md">
+        🎬
+      </div>
+      <h2 class="font-display text-xl font-bold mb-2">Vídeos de Receitas</h2>
+      <p class="text-sm theme-text-muted max-w-xs leading-relaxed">
+        Em breve: assista a vídeos curtos estilo Reels preparados pela comunidade e extraia receitas com um toque usando IA.
+      </p>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ABA 4: EXPLORAR (Descoberta - Em breve)    -->
+    <!-- ========================================== -->
+    <section id="tab-explore" class="hidden flex-1 p-6 flex flex-col items-center justify-center text-center">
+      <div class="w-20 h-20 rounded-3xl theme-thumb-fallback flex items-center justify-center mb-4 text-4xl shadow-md">
+        🧭
+      </div>
+      <h2 class="font-display text-xl font-bold mb-2">Explorar Receitas</h2>
+      <p class="text-sm theme-text-muted max-w-xs leading-relaxed">
+        Em breve: descubra pratos populares, tendências da semana e criações de outros chefs em grade visual.
+      </p>
     </section>
 
     <!-- ========================================== -->
@@ -289,25 +491,40 @@
     </section>
 
     <!-- ============================================================== -->
-    <!-- BARRA FIXA INFERIOR (BOTTOM NAVIGATION BAR AMARELA COM ITENS BRANCOS) -->
+    <!-- BARRA FIXA INFERIOR OFICIAL DE 5 BOTÕES (EDGE-TO-EDGE)         -->
+    <!-- Ordem: Caderno | Vídeos | + (3D) | Explorar | Perfil           -->
     <!-- ============================================================== -->
-    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-amber-400 border-t border-amber-300 px-8 py-2.5 flex items-center justify-around z-40 safe-bottom shadow-xl">
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto theme-nav px-2 pt-2 flex items-end justify-between z-40 safe-bottom shadow-2xl">
       
-      <!-- 1. Minhas Receitas -->
-      <button onclick="switchTab('my-recipes')" id="nav-btn-my-recipes" class="nav-tab flex flex-col items-center gap-1 text-white transition flex-1 font-extrabold scale-105">
-        <i data-lucide="book-open" class="w-6 h-6"></i>
-        <span class="text-[10px] font-extrabold tracking-wide">Minhas Receitas</span>
+      <!-- 1. Caderno -->
+      <button onclick="switchTab('my-recipes')" id="nav-btn-my-recipes" class="nav-tab flex flex-col items-center justify-center gap-0.5 text-orange-500 transition flex-1 py-1 font-bold">
+        <i data-lucide="book-open" class="w-5 h-5"></i>
+        <span class="text-[10px] tracking-tight">Caderno</span>
       </button>
 
-      <!-- 2. Botão Adicionar (+) Central -->
-      <button onclick="openAddModal()" class="flex flex-col items-center justify-center -mt-6 bg-white text-amber-500 w-12 h-12 rounded-full shadow-lg border-2 border-amber-400 hover:scale-105 active:scale-95 transition">
-        <i data-lucide="plus" class="w-6 h-6 stroke-[3]"></i>
+      <!-- 2. Vídeos -->
+      <button onclick="switchTab('videos')" id="nav-btn-videos" class="nav-tab flex flex-col items-center justify-center gap-0.5 theme-text-muted hover:text-orange-400 transition flex-1 py-1 font-semibold">
+        <i data-lucide="clapperboard" class="w-5 h-5"></i>
+        <span class="text-[10px] tracking-tight">Vídeos</span>
       </button>
 
-      <!-- 3. Meu Perfil -->
-      <button onclick="switchTab('profile')" id="nav-btn-profile" class="nav-tab flex flex-col items-center gap-1 text-white/80 hover:text-white transition flex-1">
-        <i data-lucide="user" class="w-6 h-6"></i>
-        <span class="text-[10px] font-bold">Meu Perfil</span>
+      <!-- 3. Botão Adicionar (+) Central 3D Tátil -->
+      <div class="flex-1 flex justify-center -mt-7 pb-1">
+        <button onclick="openAddModal()" id="nav-btn-add" class="btn-3d-plus flex items-center justify-center text-white w-14 h-14 rounded-2xl" title="Nova Receita">
+          <i data-lucide="plus" class="w-7 h-7 stroke-[3]"></i>
+        </button>
+      </div>
+
+      <!-- 4. Explorar -->
+      <button onclick="switchTab('explore')" id="nav-btn-explore" class="nav-tab flex flex-col items-center justify-center gap-0.5 theme-text-muted hover:text-orange-400 transition flex-1 py-1 font-semibold">
+        <i data-lucide="compass" class="w-5 h-5"></i>
+        <span class="text-[10px] tracking-tight">Explorar</span>
+      </button>
+
+      <!-- 5. Perfil -->
+      <button onclick="switchTab('profile')" id="nav-btn-profile" class="nav-tab flex flex-col items-center justify-center gap-0.5 theme-text-muted hover:text-orange-400 transition flex-1 py-1 font-semibold">
+        <i data-lucide="user" class="w-5 h-5"></i>
+        <span class="text-[10px] tracking-tight">Perfil</span>
       </button>
 
     </nav>
@@ -317,63 +534,63 @@
     <!-- ========================================== -->
 
     <!-- MODAL 1: DETALHES DA RECEITA (Bottom Sheet) -->
-    <div id="modal-details" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex flex-col justify-end transition-opacity">
-      <div class="bg-white rounded-t-3xl max-h-[88vh] overflow-y-auto w-full p-6 relative shadow-2xl flex flex-col animate-slide-up">
+    <div id="modal-details" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex flex-col justify-end transition-opacity">
+      <div class="theme-modal rounded-t-3xl max-h-[88vh] overflow-y-auto w-full max-w-md mx-auto p-6 relative shadow-2xl flex flex-col animate-slide-up">
         
         <!-- Puxador -->
-        <div class="w-12 h-1.5 bg-neutral-200 rounded-full mx-auto mb-4 cursor-pointer" onclick="closeDetailsModal()"></div>
+        <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4 cursor-pointer" onclick="closeDetailsModal()"></div>
 
         <!-- Cabeçalho do Detalhe -->
         <div class="flex items-start justify-between gap-3">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <span id="detail-category-badge" class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200"></span>
+              <span id="detail-category-badge" class="px-3 py-0.5 rounded-full text-xs font-semibold theme-pill"></span>
             </div>
-            <h2 id="detail-title" class="text-2xl font-black text-neutral-900 mt-2 leading-tight"></h2>
+            <h2 id="detail-title" class="font-display text-2xl font-bold mt-2 leading-tight"></h2>
             
-            <div class="flex items-center gap-4 text-xs text-neutral-500 mt-2">
+            <div class="flex items-center gap-4 text-xs theme-text-muted mt-2">
               <span id="detail-time" class="flex items-center gap-1"></span>
               <span id="detail-portions" class="flex items-center gap-1"></span>
               <span id="detail-author" class="flex items-center gap-1"></span>
             </div>
           </div>
-          <button onclick="closeDetailsModal()" class="p-2 text-neutral-400 hover:text-neutral-700 rounded-full hover:bg-neutral-100">
+          <button onclick="closeDetailsModal()" class="p-2 theme-text-muted hover:text-orange-400 rounded-full hover:bg-white/10 transition">
             <i data-lucide="x" class="w-6 h-6"></i>
           </button>
         </div>
 
-        <hr class="my-4 border-neutral-100">
+        <hr class="my-4 theme-divider">
 
         <!-- Ingredientes -->
         <div>
-          <h3 class="text-sm font-bold uppercase tracking-wider text-amber-700 flex items-center gap-2 mb-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-orange-400 flex items-center gap-2 mb-3">
             <i data-lucide="shopping-bag" class="w-4 h-4"></i>
             Ingredientes
           </h3>
-          <ul id="detail-ingredients" class="space-y-2 text-sm text-neutral-700">
+          <ul id="detail-ingredients" class="space-y-2 text-sm opacity-90">
             <!-- Ingredientes dinâmicos -->
           </ul>
         </div>
 
-        <hr class="my-4 border-neutral-100">
+        <hr class="my-4 theme-divider">
 
         <!-- Modo de Preparo -->
         <div>
-          <h3 class="text-sm font-bold uppercase tracking-wider text-amber-700 flex items-center gap-2 mb-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-orange-400 flex items-center gap-2 mb-3">
             <i data-lucide="chef-hat" class="w-4 h-4"></i>
             Modo de Preparo
           </h3>
-          <ol id="detail-instructions" class="space-y-3 text-sm text-neutral-700">
+          <ol id="detail-instructions" class="space-y-3 text-sm opacity-90">
             <!-- Passos dinâmicos -->
           </ol>
         </div>
 
         <!-- Ações do Modal -->
-        <div class="mt-8 pt-4 border-t border-neutral-100 flex gap-2">
-          <button id="btn-edit-detail" class="flex-1 py-3 bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold rounded-2xl flex items-center justify-center gap-2 shadow-sm transition">
+        <div class="mt-8 pt-4 border-t theme-divider flex gap-2">
+          <button id="btn-edit-detail" class="flex-1 py-3 theme-btn-primary font-bold rounded-2xl flex items-center justify-center gap-2 transition">
             <i data-lucide="pencil" class="w-4 h-4"></i> Editar
           </button>
-          <button id="btn-delete-detail" class="px-5 py-3 bg-red-50 hover:bg-red-100 text-red-600 font-bold rounded-2xl flex items-center justify-center gap-2 transition">
+          <button id="btn-delete-detail" class="px-5 py-3 bg-red-500/15 hover:bg-red-500/25 text-red-400 font-bold rounded-2xl flex items-center justify-center gap-2 transition border border-red-500/20">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
           </button>
         </div>
@@ -381,27 +598,27 @@
     </div>
 
     <!-- MODAL 2: ADICIONAR RECEITA (Áudio ou Texto com IA) -->
-    <div id="modal-add" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex flex-col justify-end transition-opacity">
-      <div class="bg-white rounded-t-3xl max-h-[90vh] overflow-y-auto w-full p-6 relative shadow-2xl flex flex-col">
+    <div id="modal-add" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex flex-col justify-end transition-opacity">
+      <div class="theme-modal rounded-t-3xl max-h-[90vh] overflow-y-auto w-full max-w-md mx-auto p-6 relative shadow-2xl flex flex-col">
         
-        <div class="w-12 h-1.5 bg-neutral-200 rounded-full mx-auto mb-4 cursor-pointer" onclick="closeAddModal()"></div>
+        <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4 cursor-pointer" onclick="closeAddModal()"></div>
 
         <div class="flex items-center justify-between mb-4">
-          <h2 class="text-xl font-black text-neutral-900 flex items-center gap-2">
-            <i data-lucide="book-plus" class="w-5 h-5 text-amber-500"></i>
+          <h2 class="font-display text-xl font-bold flex items-center gap-2">
+            <i data-lucide="book-plus" class="w-5 h-5 text-orange-500"></i>
             Adicionar ao Caderno
           </h2>
-          <button onclick="closeAddModal()" class="p-2 text-neutral-400 hover:text-neutral-700 rounded-full hover:bg-neutral-100">
+          <button onclick="closeAddModal()" class="p-2 theme-text-muted hover:text-orange-400 rounded-full hover:bg-white/10 transition">
             <i data-lucide="x" class="w-6 h-6"></i>
           </button>
         </div>
 
         <!-- Seletor de Modo: Áudio vs Texto -->
-        <div class="flex bg-neutral-100 p-1 rounded-2xl mb-5">
-          <button id="tab-btn-audio" onclick="setAddMode('audio')" class="flex-1 py-2 rounded-xl text-xs font-bold transition bg-white text-neutral-900 shadow-sm flex items-center justify-center gap-1.5">
-            <i data-lucide="mic" class="w-4 h-4 text-amber-500"></i> Gravar Áudio
+        <div class="flex theme-segmented p-1 rounded-2xl mb-5">
+          <button id="tab-btn-audio" onclick="setAddMode('audio')" class="flex-1 py-2.5 rounded-xl text-xs font-bold transition theme-segmented-active flex items-center justify-center gap-1.5">
+            <i data-lucide="mic" class="w-4 h-4 text-orange-500"></i> Gravar Áudio
           </button>
-          <button id="tab-btn-text" onclick="setAddMode('text')" class="flex-1 py-2 rounded-xl text-xs font-bold transition text-neutral-500 hover:text-neutral-800 flex items-center justify-center gap-1.5">
+          <button id="tab-btn-text" onclick="setAddMode('text')" class="flex-1 py-2.5 rounded-xl text-xs font-bold transition theme-text-muted hover:text-orange-400 flex items-center justify-center gap-1.5">
             <i data-lucide="type" class="w-4 h-4"></i> Digitar Texto
           </button>
         </div>
@@ -409,21 +626,29 @@
         <!-- MODO ÁUDIO -->
         <div id="add-mode-audio" class="flex flex-col items-center py-6 gap-4">
           <div class="relative">
-            <button id="btn-record-audio" type="button" onclick="toggleAudioRecording()" aria-label="Iniciar gravação de áudio" class="w-24 h-24 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 flex items-center justify-center shadow-lg shadow-amber-200 transition transform active:scale-95">
-              <i id="mic-icon" data-lucide="mic" class="w-10 h-10"></i>
+            <button id="btn-record-audio" type="button" onclick="toggleAudioRecording()" aria-label="Iniciar gravação de áudio" class="w-24 h-24 rounded-full theme-btn-primary flex items-center justify-center transition transform active:scale-95">
+              <i id="mic-icon" data-lucide="mic" class="w-10 h-10 text-white"></i>
             </button>
           </div>
           <!-- Barra de gravação estilo WhatsApp (Waveform + Cronômetro) -->
-          <div id="audio-recorder-bar" class="hidden w-full max-w-xs bg-red-50/90 border border-red-200/80 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
+          <div id="audio-recorder-bar" class="hidden w-full max-w-xs bg-red-500/15 border border-red-500/30 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
             <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shrink-0"></span>
-            <span id="record-timer" class="font-mono text-xs font-bold text-red-700 tabular-nums shrink-0 min-w-[40px]">00:00</span>
+            <span id="record-timer" class="font-mono text-xs font-bold text-red-400 tabular-nums shrink-0 min-w-[40px]">00:00</span>
             <div id="audio-waveform" class="flex-1 flex items-center justify-between gap-[3px] h-7 overflow-hidden" aria-hidden="true"></div>
           </div>
-          <p id="record-status" class="text-xs font-medium text-neutral-500 text-center">Toque no microfone e fale os ingredientes e o modo de preparo!</p>
-          <div id="audio-preview-container" class="hidden w-full flex flex-col gap-2 mt-2">
-            <audio id="audio-preview" controls class="w-full"></audio>
-            <button id="btn-send-audio" onclick="sendAudioRecipe()" class="w-full py-3.5 bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold rounded-2xl shadow-md transition flex items-center justify-center gap-2">
-              <i data-lucide="chef-hat" class="w-5 h-5 text-amber-950"></i> Extrair Receita com IA
+          <p id="record-status" class="text-xs font-medium theme-text-muted text-center">Toque no microfone e fale os ingredientes e o modo de preparo!</p>
+          <div id="audio-preview-container" class="hidden w-full flex flex-col gap-3 mt-2">
+            <audio id="audio-preview" class="hidden"></audio>
+            <!-- Barra de Áudio Laranja Customizada -->
+            <div class="w-full rounded-2xl bg-gradient-to-r from-orange-500/20 to-amber-500/15 border border-orange-500/40 px-3.5 py-2.5 flex items-center gap-3 shadow-sm">
+              <button type="button" id="btn-audio-play" onclick="toggleAudioPreviewPlay()" class="w-9 h-9 rounded-full bg-orange-500 hover:bg-orange-400 text-white flex items-center justify-center flex-shrink-0 shadow-md transition active:scale-95" aria-label="Reproduzir áudio gravado">
+                <i id="audio-play-icon" data-lucide="play" class="w-4 h-4 fill-white ml-0.5"></i>
+              </button>
+              <input id="audio-seek" type="range" min="0" max="100" value="0" oninput="seekAudioPreview(this.value)" class="flex-1 h-1.5 rounded-full accent-orange-500 cursor-pointer bg-orange-500/25">
+              <span id="audio-time-label" class="font-mono text-[11px] font-bold text-orange-300 tabular-nums flex-shrink-0">00:00</span>
+            </div>
+            <button id="btn-send-audio" onclick="sendAudioRecipe()" class="w-full py-3.5 theme-btn-primary font-bold rounded-2xl transition flex items-center justify-center gap-2">
+              <i data-lucide="chef-hat" class="w-5 h-5 text-white"></i> Extrair Receita com IA
             </button>
           </div>
         </div>
@@ -434,47 +659,47 @@
             id="text-recipe-input" 
             rows="6" 
             placeholder="Cole ou digite a receita completa aqui (ex: 'Bolo de banana: use 3 bananas, 2 ovos, misture tudo e asse a 180°C por 30min')..."
-            class="w-full p-4 border border-neutral-200 rounded-2xl text-sm focus:outline-none focus:border-amber-400 resize-none font-sans"
+            class="w-full p-4 theme-input rounded-2xl text-sm focus:outline-none resize-none font-sans"
           ></textarea>
-          <button id="btn-send-text" onclick="sendTextRecipe()" class="w-full py-3.5 bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold rounded-2xl shadow-md transition flex items-center justify-center gap-2">
-            <i data-lucide="chef-hat" class="w-5 h-5 text-amber-950"></i> Extrair e Salvar com IA
+          <button id="btn-send-text" onclick="sendTextRecipe()" class="w-full py-3.5 theme-btn-primary font-bold rounded-2xl transition flex items-center justify-center gap-2">
+            <i data-lucide="chef-hat" class="w-5 h-5 text-white"></i> Extrair e Salvar com IA
           </button>
         </div>
 
         <!-- Alerta de Erro Inline no Modal de Adicionar Receita -->
-        <div id="add-error-msg" role="alert" class="hidden mt-3 p-3.5 rounded-2xl bg-red-50 text-red-700 text-xs font-semibold border border-red-200 flex items-start gap-2.5">
-          <i data-lucide="alert-circle" class="w-4 h-4 text-red-600 shrink-0 mt-0.5"></i>
+        <div id="add-error-msg" role="alert" class="hidden mt-3 p-3.5 rounded-2xl bg-red-500/15 text-red-300 text-xs font-semibold border border-red-500/30 flex items-start gap-2.5">
+          <i data-lucide="alert-circle" class="w-4 h-4 text-red-400 shrink-0 mt-0.5"></i>
           <span id="add-error-text" class="leading-relaxed"></span>
         </div>
 
         <!-- Loading de Processamento IA -->
         <div id="ai-processing" class="hidden flex flex-col items-center justify-center py-6 gap-3">
-          <div class="w-9 h-9 border-3 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
-          <p class="text-xs font-bold text-neutral-700">A Inteligência Artificial está estruturando sua receita...</p>
+          <div class="w-9 h-9 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-xs font-bold theme-text-muted">A Inteligência Artificial está estruturando sua receita...</p>
         </div>
       </div>
     </div>
 
     <!-- MODAL 3: EDITAR RECEITA -->
-    <div id="modal-edit" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex flex-col justify-end transition-opacity">
-      <div class="bg-white rounded-t-3xl max-h-[90vh] overflow-y-auto w-full p-6 relative shadow-2xl flex flex-col">
-        <div class="w-12 h-1.5 bg-neutral-200 rounded-full mx-auto mb-4 cursor-pointer" onclick="closeEditModal()"></div>
+    <div id="modal-edit" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex flex-col justify-end transition-opacity">
+      <div class="theme-modal rounded-t-3xl max-h-[90vh] overflow-y-auto w-full max-w-md mx-auto p-6 relative shadow-2xl flex flex-col">
+        <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4 cursor-pointer" onclick="closeEditModal()"></div>
         <div class="flex items-center justify-between mb-4">
-          <h2 class="text-xl font-black text-neutral-900">Editar Receita</h2>
-          <button onclick="closeEditModal()" class="p-2 text-neutral-400 hover:text-neutral-700 rounded-full hover:bg-neutral-100">
+          <h2 class="font-display text-xl font-bold">Editar Receita</h2>
+          <button onclick="closeEditModal()" class="p-2 theme-text-muted hover:text-orange-400 rounded-full hover:bg-white/10 transition">
             <i data-lucide="x" class="w-6 h-6"></i>
           </button>
         </div>
 
         <form id="edit-form" onsubmit="handleEditSubmit(event)" class="space-y-4 text-xs">
           <div>
-            <label class="block font-bold mb-1 text-neutral-800">Título</label>
-            <input type="text" id="edit-title" required class="w-full p-3 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400">
+            <label class="block font-bold mb-1">Título</label>
+            <input type="text" id="edit-title" required class="w-full p-3 theme-input rounded-xl text-sm focus:outline-none">
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block font-bold mb-1 text-neutral-800">Categoria</label>
-              <select id="edit-category" class="w-full p-3 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400 bg-white">
+              <label class="block font-bold mb-1">Categoria</label>
+              <select id="edit-category" class="w-full p-3 theme-input rounded-xl text-sm focus:outline-none">
                 <option value="café da manhã">Café da manhã</option>
                 <option value="almoço">Almoço</option>
                 <option value="lanche">Lanche</option>
@@ -489,101 +714,101 @@
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block font-bold mb-1 text-neutral-800">Tempo (minutos)</label>
-              <input type="number" id="edit-prep-time" min="1" class="w-full p-3 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400">
+              <label class="block font-bold mb-1">Tempo (minutos)</label>
+              <input type="number" id="edit-prep-time" min="1" class="w-full p-3 theme-input rounded-xl text-sm focus:outline-none">
             </div>
             <div>
-              <label class="block font-bold mb-1 text-neutral-800">Porções</label>
-              <input type="number" id="edit-portions" min="1" class="w-full p-3 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400">
+              <label class="block font-bold mb-1">Porções</label>
+              <input type="number" id="edit-portions" min="1" class="w-full p-3 theme-input rounded-xl text-sm focus:outline-none">
             </div>
           </div>
           <div>
-            <label class="block font-bold mb-1 text-neutral-800">Ingredientes (um por linha)</label>
-            <textarea id="edit-ingredients" rows="5" class="w-full p-3 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400 resize-none font-mono"></textarea>
+            <label class="block font-bold mb-1">Ingredientes (um por linha)</label>
+            <textarea id="edit-ingredients" rows="5" class="w-full p-3 theme-input rounded-xl text-sm focus:outline-none resize-none font-mono"></textarea>
           </div>
           <div>
-            <label class="block font-bold mb-1 text-neutral-800">Modo de Preparo (um passo por linha)</label>
-            <textarea id="edit-instructions" rows="6" class="w-full p-3 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400 resize-none font-mono"></textarea>
+            <label class="block font-bold mb-1">Modo de Preparo (um passo por linha)</label>
+            <textarea id="edit-instructions" rows="6" class="w-full p-3 theme-input rounded-xl text-sm focus:outline-none resize-none font-mono"></textarea>
           </div>
-          <button type="submit" class="w-full py-3.5 bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold rounded-2xl shadow-md transition flex items-center justify-center gap-2">
+          <button type="submit" class="w-full py-3.5 theme-btn-primary font-bold rounded-2xl transition flex items-center justify-center gap-2">
             Salvar Alterações
           </button>
         </form>
       </div>
     </div>
 
-    <!-- MODAL 4: LOGIN / REGISTRO / CONTA -->
-    <div id="modal-auth" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
-      <div class="bg-white rounded-3xl w-full max-w-sm p-6 relative shadow-2xl">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-2">
-            <div class="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700">
-              <i data-lucide="chef-hat" class="w-5 h-5"></i>
+    <!-- MODAL 4: LOGIN / REGISTRO / CONTA (Dark Mode Padrão) -->
+    <div id="modal-auth" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+      <div class="theme-modal-card rounded-3xl w-full max-w-sm p-6 relative shadow-2xl">
+        <div class="flex items-center justify-between mb-5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full overflow-hidden shadow-sm ring-1 ring-white/10">
+              <img src="/icons/icon-192.png" alt="ChefBot" class="w-full h-full object-cover">
             </div>
             <h3 id="auth-modal-title" class="font-black text-lg text-neutral-900">Entrar no ChefCat</h3>
           </div>
-          <button onclick="closeAuthModal()" class="p-1.5 text-neutral-400 hover:text-neutral-700 rounded-full hover:bg-neutral-100">
+          <button onclick="closeAuthModal()" class="p-1.5 theme-text-muted hover:text-orange-400 rounded-full hover:bg-white/10 transition">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
 
         <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="flex flex-col gap-3">
           <div id="auth-name-container" class="hidden">
-            <label class="block text-xs font-bold mb-1 text-neutral-700">Seu Nome</label>
-            <input type="text" id="auth-name" placeholder="Ex: Chef Bruno" class="w-full p-3 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400">
+            <label class="block text-xs font-bold mb-1 theme-text-muted">Seu Nome</label>
+            <input type="text" id="auth-name" placeholder="Ex: Chef Bruno" class="w-full p-3 theme-input rounded-xl text-sm focus:outline-none">
           </div>
           <div id="auth-username-container" class="hidden">
-            <label class="block text-xs font-bold mb-1 text-neutral-700">@Nome de Usuário</label>
+            <label class="block text-xs font-bold mb-1 theme-text-muted">@Nome de Usuário</label>
             <div class="relative">
-              <span class="absolute left-3 top-3 text-neutral-400 text-sm font-bold">@</span>
-              <input type="text" id="auth-username" placeholder="brunochef" class="w-full p-3 pl-8 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400">
+              <span class="absolute left-3 top-3 theme-text-muted text-sm font-bold">@</span>
+              <input type="text" id="auth-username" placeholder="brunochef" class="w-full p-3 pl-8 theme-input rounded-xl text-sm focus:outline-none">
             </div>
           </div>
           <div id="auth-email-container">
-            <label id="auth-email-label" class="block text-xs font-bold mb-1 text-neutral-700">E-mail ou @Username</label>
-            <input type="text" id="auth-email" required placeholder="seu@email.com ou @username" class="w-full p-3 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400">
+            <label id="auth-email-label" class="block text-xs font-bold mb-1 theme-text-muted">E-mail ou @Username</label>
+            <input type="text" id="auth-email" required placeholder="seu@email.com ou @username" class="w-full p-3 theme-input rounded-xl text-sm focus:outline-none">
           </div>
           <div id="auth-password-container">
             <div class="flex items-center justify-between mb-1">
-              <label id="auth-password-label" class="block text-xs font-bold text-neutral-700">Senha</label>
-              <button type="button" onclick="setAuthMode('forgot')" id="btn-forgot-password-link" class="text-[11px] text-amber-700 hover:underline">
+              <label id="auth-password-label" class="block text-xs font-bold theme-text-muted">Senha</label>
+              <button type="button" onclick="setAuthMode('forgot')" id="btn-forgot-password-link" class="text-[11px] text-orange-400 hover:underline">
                 Esqueci minha senha
               </button>
             </div>
             <div class="relative">
-              <input type="password" id="auth-password" minlength="6" placeholder="Mínimo 6 caracteres" class="w-full p-3 pr-11 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400">
-              <button type="button" id="btn-toggle-auth-password" onclick="togglePasswordVisibility('auth-password', this)" aria-label="Mostrar senha" title="Mostrar senha" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-neutral-400 hover:text-neutral-700 rounded-lg transition">
+              <input type="password" id="auth-password" minlength="6" placeholder="Mínimo 6 caracteres" class="w-full p-3 pr-11 theme-input rounded-xl text-sm focus:outline-none">
+              <button type="button" id="btn-toggle-auth-password" onclick="togglePasswordVisibility('auth-password', this)" aria-label="Mostrar senha" title="Mostrar senha" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 theme-text-muted hover:text-orange-400 rounded-lg transition">
                 <i data-lucide="eye" class="w-4 h-4"></i>
               </button>
             </div>
           </div>
           <div id="auth-confirm-password-container" class="hidden">
-            <label class="block text-xs font-bold mb-1 text-neutral-700">Confirme sua Senha</label>
+            <label class="block text-xs font-bold mb-1 theme-text-muted">Confirme sua Senha</label>
             <div class="relative">
-              <input type="password" id="auth-confirm-password" minlength="6" placeholder="Repita a senha" class="w-full p-3 pr-11 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-amber-400">
-              <button type="button" id="btn-toggle-auth-confirm-password" onclick="togglePasswordVisibility('auth-confirm-password', this)" aria-label="Mostrar senha" title="Mostrar senha" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-neutral-400 hover:text-neutral-700 rounded-lg transition">
+              <input type="password" id="auth-confirm-password" minlength="6" placeholder="Repita a senha" class="w-full p-3 pr-11 theme-input rounded-xl text-sm focus:outline-none">
+              <button type="button" id="btn-toggle-auth-confirm-password" onclick="togglePasswordVisibility('auth-confirm-password', this)" aria-label="Mostrar senha" title="Mostrar senha" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 theme-text-muted hover:text-orange-400 rounded-lg transition">
                 <i data-lucide="eye" class="w-4 h-4"></i>
               </button>
             </div>
           </div>
           <div id="auth-reset-token-container" class="hidden">
-            <label class="block text-xs font-bold mb-1 text-neutral-700">Código de Recuperação (Token)</label>
-            <input type="text" id="auth-reset-token" placeholder="Cole o código" class="w-full p-3 border border-neutral-200 rounded-xl text-sm font-mono focus:outline-none focus:border-amber-400">
+            <label class="block text-xs font-bold mb-1 theme-text-muted">Código de Recuperação (Token)</label>
+            <input type="text" id="auth-reset-token" placeholder="Cole o código" class="w-full p-3 theme-input rounded-xl text-sm font-mono focus:outline-none">
           </div>
 
-          <div id="auth-error-msg" class="hidden p-3 rounded-xl bg-red-50 text-red-600 text-xs font-medium border border-red-200"></div>
-          <div id="auth-success-msg" class="hidden p-3 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-medium border border-emerald-200"></div>
+          <div id="auth-error-msg" class="hidden p-3 rounded-xl bg-red-500/15 text-red-300 text-xs font-medium border border-red-500/30"></div>
+          <div id="auth-success-msg" class="hidden p-3 rounded-xl bg-emerald-500/15 text-emerald-300 text-xs font-medium border border-emerald-500/30"></div>
 
-          <button type="submit" id="auth-submit-btn" class="w-full py-3.5 bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold rounded-2xl shadow-md transition mt-2">
+          <button type="submit" id="auth-submit-btn" class="w-full py-3.5 theme-btn-primary font-bold rounded-2xl transition mt-2">
             Entrar
           </button>
         </form>
 
-        <div class="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between text-xs">
-          <button type="button" id="auth-toggle-mode-btn" onclick="toggleAuthMode()" class="text-amber-800 font-bold hover:underline">
+        <div class="mt-4 pt-3 border-t theme-divider flex items-center justify-between text-xs">
+          <button type="button" id="auth-toggle-mode-btn" onclick="toggleAuthMode()" class="text-orange-400 font-bold hover:underline">
             Não tem uma conta? Cadastre-se
           </button>
-          <button type="button" id="auth-back-to-login" onclick="setAuthMode('login')" class="hidden text-neutral-500 hover:underline">
+          <button type="button" id="auth-back-to-login" onclick="setAuthMode('login')" class="hidden theme-text-muted hover:underline">
             Voltar ao Login
           </button>
         </div>
@@ -724,37 +949,84 @@
       return headers;
     }
 
-    // 1. NAVEGAÇÃO ENTRE AS ABAS
+    // 0. TEMA OFICIAL (Dark Mode padrão V7 + Light Mode alternativo V6)
+    const THEME_STORAGE_KEY = 'chefbot_theme';
+
+    function applyTheme(theme) {
+      const normalized = (theme === 'light') ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', normalized);
+      localStorage.setItem(THEME_STORAGE_KEY, normalized);
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (metaTheme) metaTheme.setAttribute('content', normalized === 'dark' ? '#12141A' : '#F7EADA');
+      const iconEl = document.getElementById('theme-toggle-icon');
+      if (iconEl) iconEl.setAttribute('data-lucide', normalized === 'dark' ? 'sun' : 'moon');
+      safeCreateIcons();
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    }
+
+    function getCategoryEmoji(category) {
+      const map = {
+        'café da manhã': '🥐',
+        'almoço': '🍽️',
+        'lanche': '🥪',
+        'jantar': '🍲',
+        'ceia': '🌙',
+        'sobremesa': '🍰',
+        'bebida': '🥤',
+        'petisco': '🍢',
+        'molho': '🥣'
+      };
+      const key = (category || '').toLowerCase().trim();
+      return map[key] || '🍳';
+    }
+
+    // 1. NAVEGAÇÃO ENTRE AS ABAS (5 botões: Caderno, Vídeos, +, Explorar, Perfil)
     function switchTab(tab) {
       activeTab = tab;
-      
-      const tabMyRecipes = document.getElementById('tab-my-recipes');
-      const tabProfile = document.getElementById('tab-profile');
-      
-      const navBtnMyRecipes = document.getElementById('nav-btn-my-recipes');
-      const navBtnProfile = document.getElementById('nav-btn-profile');
 
+      const tabs = {
+        'my-recipes': { el: document.getElementById('tab-my-recipes'), btn: document.getElementById('nav-btn-my-recipes'), title: 'ChefBot', subtitle: '' },
+        'videos':     { el: document.getElementById('tab-videos'),     btn: document.getElementById('nav-btn-videos'),     title: 'Vídeos',  subtitle: 'Receitas em vídeo com IA' },
+        'explore':    { el: document.getElementById('tab-explore'),    btn: document.getElementById('nav-btn-explore'),    title: 'Explorar', subtitle: 'Descubra novas receitas' },
+        'profile':    { el: document.getElementById('tab-profile'),    btn: document.getElementById('nav-btn-profile'),    title: 'Meu Perfil', subtitle: 'Sua conta e publicações' }
+      };
+
+      const targetKey = tabs[tab] ? tab : 'my-recipes';
       const titleEl = document.getElementById('app-header-title');
       const subtitleEl = document.getElementById('app-header-subtitle');
 
-      tabMyRecipes.classList.add('hidden');
-      tabProfile.classList.add('hidden');
-
-      [navBtnMyRecipes, navBtnProfile].forEach(btn => {
-        if (btn) btn.className = "nav-tab flex flex-col items-center gap-1 text-white/70 hover:text-white transition flex-1";
+      Object.keys(tabs).forEach(key => {
+        const item = tabs[key];
+        if (item.el) item.el.classList.add('hidden');
+        if (item.btn) {
+          item.btn.className = 'nav-tab flex flex-col items-center justify-center gap-0.5 theme-text-muted hover:text-orange-400 transition flex-1 py-1 font-semibold';
+        }
       });
 
-      if (tab === 'profile') {
-        tabProfile.classList.remove('hidden');
-        if (navBtnProfile) navBtnProfile.className = "nav-tab flex flex-col items-center gap-1 text-white transition flex-1 font-extrabold scale-105";
-        titleEl.innerHTML = `Meu Perfil <span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>`;
-        subtitleEl.innerText = "Sua conta e dados pessoais";
+      const active = tabs[targetKey];
+      if (active.el) active.el.classList.remove('hidden');
+      if (active.btn) {
+        active.btn.className = 'nav-tab flex flex-col items-center justify-center gap-0.5 text-orange-500 transition flex-1 py-1 font-bold';
+      }
+      if (titleEl) {
+        titleEl.innerText = active.title;
+      }
+      if (subtitleEl) {
+        if (active.subtitle) {
+          subtitleEl.innerText = active.subtitle;
+          subtitleEl.classList.remove('hidden');
+        } else {
+          subtitleEl.classList.add('hidden');
+        }
+      }
+
+      if (targetKey === 'profile') {
         loadUserProfile();
-      } else {
-        tabMyRecipes.classList.remove('hidden');
-        if (navBtnMyRecipes) navBtnMyRecipes.className = "nav-tab flex flex-col items-center gap-1 text-white transition flex-1 font-extrabold scale-105";
-        titleEl.innerHTML = `Minhas Receitas <span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>`;
-        subtitleEl.innerText = "Seu acervo culinário pessoal";
+      } else if (targetKey === 'my-recipes') {
         fetchRecipes();
       }
 
@@ -763,7 +1035,7 @@
 
     function refreshActiveTab() {
       if (activeTab === 'profile') loadUserProfile();
-      else fetchRecipes();
+      else if (activeTab === 'my-recipes') fetchRecipes();
     }
 
 
@@ -823,9 +1095,11 @@
     function renderRecipes(recipes) {
       const container = document.getElementById('recipe-list');
       const emptyState = document.getElementById('empty-state');
+      const countEl = document.getElementById('recipes-count');
       const emptyTitle = emptyState.querySelector('h3');
       const emptyDesc = emptyState.querySelector('p');
       container.innerHTML = '';
+      if (countEl) countEl.innerText = recipes ? recipes.length : 0;
 
       if (!recipes || recipes.length === 0) {
         if (searchQuery) {
@@ -835,7 +1109,7 @@
           emptyTitle.innerText = currentFilter !== 'Todos' 
             ? `Nenhuma receita em ${currentFilter}`
             : 'Nenhuma receita no seu caderno';
-          emptyDesc.innerText = 'Adicione uma receita clicando no botão acima ou fale pelo microfone!';
+          emptyDesc.innerText = 'Toque no botão + abaixo para adicionar uma receita por áudio ou texto!';
         }
         emptyState.classList.remove('hidden');
         return;
@@ -844,7 +1118,7 @@
 
       recipes.forEach(r => {
         const card = document.createElement('div');
-        card.className = "bg-white border border-amber-100 rounded-3xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between cursor-pointer border-l-4 border-l-amber-400";
+        card.className = "theme-card rounded-2xl p-3 shadow-sm hover:shadow-md transition flex items-center gap-3.5 cursor-pointer";
         card.onclick = (e) => {
           if (!e.target.closest('.action-btn')) {
             openDetailsModal(r, false);
@@ -853,39 +1127,40 @@
 
         const categoryTag = r.category ? r.category : 'Receita';
         const prepTime = r.prepTimeMinutes ? `${r.prepTimeMinutes} min` : 'Tempo livre';
+        const ingredientsCount = r.ingredients ? r.ingredients.length : 0;
+        const servingsOrIng = r.servings ? `${r.servings} porções` : `${ingredientsCount} ingred.`;
+        const emoji = getCategoryEmoji(r.category);
+        const thumbHtml = r.imageUrl
+          ? `<img src="${r.imageUrl}" alt="${r.title || 'Receita'}" class="w-20 h-20 rounded-xl object-cover flex-shrink-0">`
+          : `<div class="w-20 h-20 rounded-xl theme-thumb-fallback flex items-center justify-center text-3xl flex-shrink-0 shadow-inner">${emoji}</div>`;
 
         card.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2 mb-1 flex-wrap">
-                <span class="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900">
-                  ${categoryTag}
-                </span>
+          ${thumbHtml}
+          <div class="flex-1 min-w-0 flex flex-col justify-between gap-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="font-display font-bold text-[17px] leading-snug line-clamp-2">${r.title || 'Receita sem título'}</h3>
+                <p class="text-[13px] theme-text-muted mt-0.5">
+                  ${prepTime} • ${servingsOrIng}
+                </p>
               </div>
-
-              <h3 class="font-bold text-base text-neutral-900 leading-snug">${r.title || 'Receita sem título'}</h3>
+              
+              <!-- Botões de Ação Rápida -->
+              <div class="flex items-center gap-0.5 action-btn flex-shrink-0 -mr-1 -mt-1">
+                <button onclick="openEditModal(${r.id})" class="p-1.5 theme-text-muted hover:text-orange-400 rounded-lg hover:bg-white/5 transition" title="Editar">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deleteRecipe(${r.id})" class="p-1.5 theme-text-muted hover:text-red-400 rounded-lg hover:bg-red-500/10 transition" title="Excluir">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5 text-red-400"></i>
+                </button>
+              </div>
             </div>
-            
-            <!-- Botões de Ação Rápida -->
-            <div class="flex items-center gap-1 action-btn">
-              <button onclick="openEditModal(${r.id})" class="p-2 text-neutral-400 hover:text-amber-600 rounded-xl hover:bg-amber-50 transition" title="Editar">
-                <i data-lucide="pencil" class="w-4 h-4"></i>
-              </button>
-              <button onclick="deleteRecipe(${r.id})" class="p-2 text-neutral-400 hover:text-red-600 rounded-xl hover:bg-red-50 transition" title="Excluir">
-                <i data-lucide="trash-2" class="w-4 h-4 text-red-500"></i>
-              </button>
-            </div>
-          </div>
 
-          <div class="mt-4 flex items-center justify-between text-xs text-neutral-500 pt-2 border-t border-neutral-100">
-            <span class="flex items-center gap-1">
-              <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600"></i>
-              ${prepTime}
-            </span>
-            <span class="flex items-center gap-1">
-              <i data-lucide="shopping-basket" class="w-3.5 h-3.5 text-neutral-400"></i>
-              ${r.ingredients ? r.ingredients.length : 0} ingredientes
-            </span>
+            <div class="pt-0.5">
+              <span class="inline-block px-3 py-0.5 rounded-full text-[11px] font-semibold theme-pill">
+                ${categoryTag}
+              </span>
+            </div>
           </div>
         `;
         container.appendChild(card);
@@ -898,9 +1173,9 @@
       currentFilter = cat;
       document.querySelectorAll('.category-chip').forEach(chip => {
         if (chip.getAttribute('data-category').toLowerCase() === cat.toLowerCase()) {
-          chip.className = 'category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition bg-amber-400 text-amber-950 shadow-sm font-semibold';
+          chip.className = 'category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip-active';
         } else {
-          chip.className = 'category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition bg-neutral-100 text-neutral-600 hover:bg-amber-100';
+          chip.className = 'category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip';
         }
       });
       fetchRecipes();
@@ -1069,13 +1344,13 @@
       const btn = document.getElementById('btn-record-audio');
       if (!btn) return;
       if (isRecording) {
-        btn.className = 'w-24 h-24 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-200 ring-4 ring-red-200 transition transform active:scale-95 pulse-record';
+        btn.className = 'w-24 h-24 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-500/30 ring-4 ring-red-500/30 transition transform active:scale-95 pulse-record';
         btn.setAttribute('aria-label', 'Parar gravação de áudio');
         btn.innerHTML = '<i id="mic-icon" data-lucide="square" class="w-8 h-8 text-white fill-white"></i>';
       } else {
-        btn.className = 'w-24 h-24 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 flex items-center justify-center shadow-lg shadow-amber-200 transition transform active:scale-95';
+        btn.className = 'w-24 h-24 rounded-full theme-btn-primary flex items-center justify-center transition transform active:scale-95';
         btn.setAttribute('aria-label', 'Iniciar gravação de áudio');
-        btn.innerHTML = '<i id="mic-icon" data-lucide="mic" class="w-10 h-10"></i>';
+        btn.innerHTML = '<i id="mic-icon" data-lucide="mic" class="w-10 h-10 text-white"></i>';
       }
       safeCreateIcons();
     }
@@ -1224,16 +1499,16 @@
       const modeText = document.getElementById('add-mode-text');
 
       if (mode === 'audio') {
-        btnAudio.className = 'flex-1 py-2 rounded-xl text-xs font-bold transition bg-white text-neutral-900 shadow-sm flex items-center justify-center gap-1.5';
-        btnText.className = 'flex-1 py-2 rounded-xl text-xs font-bold transition text-neutral-500 hover:text-neutral-800 flex items-center justify-center gap-1.5';
+        btnAudio.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold transition theme-segmented-active flex items-center justify-center gap-1.5';
+        btnText.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold transition theme-text-muted hover:text-orange-400 flex items-center justify-center gap-1.5';
         modeAudio.classList.remove('hidden');
         modeText.classList.add('hidden');
       } else {
         if (mediaRecorder && mediaRecorder.state === 'recording') {
           resetAudioRecording();
         }
-        btnText.className = 'flex-1 py-2 rounded-xl text-xs font-bold transition bg-white text-neutral-900 shadow-sm flex items-center justify-center gap-1.5';
-        btnAudio.className = 'flex-1 py-2 rounded-xl text-xs font-bold transition text-neutral-500 hover:text-neutral-800 flex items-center justify-center gap-1.5';
+        btnText.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold transition theme-segmented-active flex items-center justify-center gap-1.5';
+        btnAudio.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold transition theme-text-muted hover:text-orange-400 flex items-center justify-center gap-1.5';
         modeText.classList.remove('hidden');
         modeAudio.classList.add('hidden');
       }
@@ -1798,7 +2073,61 @@
     }
 
     // Inicialização da aplicação
+    function toggleAudioPreviewPlay() {
+      const audio = document.getElementById('audio-preview');
+      if (!audio) return;
+      if (audio.paused) {
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
+    }
+
+    function seekAudioPreview(pct) {
+      const audio = document.getElementById('audio-preview');
+      if (!audio || !isFinite(audio.duration) || audio.duration <= 0) return;
+      audio.currentTime = (Number(pct) / 100) * audio.duration;
+    }
+
+    function bindAudioPreviewPlayer() {
+      const audio = document.getElementById('audio-preview');
+      const playIcon = document.getElementById('audio-play-icon');
+      const seek = document.getElementById('audio-seek');
+      const timeLabel = document.getElementById('audio-time-label');
+      if (!audio) return;
+
+      const syncIcon = (playing) => {
+        if (!playIcon) return;
+        playIcon.setAttribute('data-lucide', playing ? 'pause' : 'play');
+        playIcon.className = playing ? 'w-4 h-4 fill-white' : 'w-4 h-4 fill-white ml-0.5';
+        safeCreateIcons();
+      };
+
+      audio.addEventListener('play', () => syncIcon(true));
+      audio.addEventListener('pause', () => syncIcon(false));
+      audio.addEventListener('ended', () => {
+        syncIcon(false);
+        if (seek) seek.value = 0;
+      });
+      audio.addEventListener('loadedmetadata', () => {
+        if (seek) seek.value = 0;
+        if (timeLabel && isFinite(audio.duration)) {
+          timeLabel.innerText = formatRecordTime(Math.round(audio.duration));
+        }
+      });
+      audio.addEventListener('timeupdate', () => {
+        if (seek && isFinite(audio.duration) && audio.duration > 0) {
+          seek.value = Math.round((audio.currentTime / audio.duration) * 100);
+        }
+        if (timeLabel) {
+          timeLabel.innerText = formatRecordTime(Math.round(audio.currentTime));
+        }
+      });
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
+      applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'dark');
+      bindAudioPreviewPlayer();
       safeCreateIcons();
       const token = getAuthToken();
       if (!token) {

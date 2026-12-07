@@ -9,14 +9,15 @@
   <title>ChefCat — Caderno de Receitas</title>
 
   <!-- PWA Meta Tags -->
-  <link rel="manifest" href="/manifest.json?v=2">
-  <meta name="theme-color" id="meta-theme-color" content="#12141A">
+  <link rel="manifest" href="/manifest.json?v=3">
+  <meta name="theme-color" id="meta-theme-color" content="#F97316">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ChefCat">
   <link rel="apple-touch-icon" href="/icons/icon-192.png?v=2">
   <link rel="icon" type="image/png" href="/icons/icon-192.png?v=2">
+  <link rel="preload" as="image" href="/icons/cat-face.png">
 
   <!-- Tipografia oficial do Design System (Varela Round + Nunito Sans) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -269,9 +270,75 @@
     .toast-layer {
       z-index: 9999;
     }
+
+    /* Duolingo-style Splash Screen */
+    #duolingo-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #FB923C 0%, #F97316 52%, #EA580C 100%);
+      overflow: hidden;
+      transition: opacity 0.38s ease-out, transform 0.38s ease-out;
+    }
+    #duolingo-splash.is-leaving {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+    .splash-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 240px;
+      height: 240px;
+    }
+    .splash-cat {
+      position: absolute;
+      width: 152px;
+      height: auto;
+      filter: drop-shadow(0 16px 28px rgba(124, 45, 18, 0.28));
+      animation: splashCatSeq 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .splash-wordmark {
+      position: absolute;
+      font-family: 'Varela Round', 'Nunito Sans', system-ui, sans-serif;
+      font-size: 2.85rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      text-shadow: 0 6px 20px rgba(124, 45, 18, 0.25);
+      opacity: 0;
+      transform: scale(0.84) translateY(8px);
+      animation: splashWordSeq 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.95s forwards;
+    }
+    @keyframes splashCatSeq {
+      0% { opacity: 0; transform: scale(0.76) translateY(10px); }
+      32% { opacity: 1; transform: scale(1.06) translateY(-2px); }
+      48% { opacity: 1; transform: scale(1) translateY(0); }
+      78% { opacity: 1; transform: scale(1) translateY(0); }
+      100% { opacity: 0; transform: scale(0.72) translateY(-6px); }
+    }
+    @keyframes splashWordSeq {
+      0% { opacity: 0; transform: scale(0.84) translateY(8px); }
+      38% { opacity: 1; transform: scale(1.05) translateY(-1px); }
+      58% { opacity: 1; transform: scale(1) translateY(0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
   </style>
 </head>
 <body class="antialiased font-sans select-none transition-colors duration-200">
+
+  <!-- SPLASH SCREEN ESTILO DUOLINGO -->
+  <div id="duolingo-splash" role="presentation" onclick="dismissDuolingoSplash()">
+    <div class="splash-stage">
+      <img src="/icons/cat-face.png" alt="ChefCat" class="splash-cat">
+      <span class="splash-wordmark">ChefCat</span>
+    </div>
+  </div>
 
   <!-- TOAST CONTAINER FLUTUANTE (UI Otimista & Notificações — sempre acima de modais) -->
   <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 toast-layer flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-sm"></div>
@@ -956,11 +1023,29 @@
       const normalized = (theme === 'light') ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', normalized);
       localStorage.setItem(THEME_STORAGE_KEY, normalized);
+      const splashEl = document.getElementById('duolingo-splash');
       const metaTheme = document.getElementById('meta-theme-color');
-      if (metaTheme) metaTheme.setAttribute('content', normalized === 'dark' ? '#12141A' : '#F7EADA');
+      if (metaTheme && !splashEl) {
+        metaTheme.setAttribute('content', normalized === 'dark' ? '#12141A' : '#F7EADA');
+      }
       const iconEl = document.getElementById('theme-toggle-icon');
       if (iconEl) iconEl.setAttribute('data-lucide', normalized === 'dark' ? 'sun' : 'moon');
       safeCreateIcons();
+    }
+
+    let splashDismissed = false;
+    function dismissDuolingoSplash() {
+      if (splashDismissed) return;
+      splashDismissed = true;
+      const splashEl = document.getElementById('duolingo-splash');
+      if (!splashEl) return;
+      splashEl.classList.add('is-leaving');
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (metaTheme) metaTheme.setAttribute('content', current === 'dark' ? '#12141A' : '#F7EADA');
+      setTimeout(() => {
+        if (splashEl.parentNode) splashEl.parentNode.removeChild(splashEl);
+      }, 400);
     }
 
     function toggleTheme() {
@@ -2127,6 +2212,7 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'dark');
+      setTimeout(dismissDuolingoSplash, 1900);
       bindAudioPreviewPlayer();
       safeCreateIcons();
       const token = getAuthToken();

@@ -87,6 +87,11 @@ public class RecipeService {
      */
     @Transactional
     public Recipe saveRecipeFromDTO(Long telegramChatId, String userName, RecipeResponseDTO dto, String rawTranscript) {
+        return saveRecipeFromDTO(telegramChatId, userName, dto, rawTranscript, null);
+    }
+
+    @Transactional
+    public Recipe saveRecipeFromDTO(Long telegramChatId, String userName, RecipeResponseDTO dto, String rawTranscript, String sourceVideoUrl) {
         User user = userRepository.findByTelegramChatId(telegramChatId)
             .orElseGet(() -> {
                 User newUser = new User();
@@ -116,6 +121,9 @@ public class RecipeService {
         recipe.setTitle(targetTitle);
         recipe.setCategory(normalizeCategory(dto.category()));
         recipe.setSourceAuthor(dto.sourceAuthor());
+        if (sourceVideoUrl != null && !sourceVideoUrl.isBlank()) {
+            recipe.setSourceVideoUrl(sourceVideoUrl.trim());
+        }
         recipe.setPrepTimeMinutes(dto.prepTimeMinutes());
         recipe.setPortions(dto.portions());
 

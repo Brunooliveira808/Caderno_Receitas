@@ -80,7 +80,7 @@ class VideoImportServiceTest {
         Recipe saved = new Recipe();
         saved.setId(77L);
         saved.setTitle("Bolo");
-        when(recipeService.saveRecipeFromDTO(any(), anyString(), any(), eq("Legenda do bolo"))).thenReturn(saved);
+        when(recipeService.saveRecipeFromDTO(any(), anyString(), any(), eq("Legenda do bolo"), eq(url))).thenReturn(saved);
         when(recipeService.findRecipeByUserAndId(100042L, 77L)).thenReturn(Optional.of(saved));
 
         var first = service.importRecipeFromVideoUrl(appUser, url);
@@ -110,7 +110,7 @@ class VideoImportServiceTest {
                 .thenReturn(new RecipeResponseDTO(true, null, "Prato " + i, "lanche", "@chef", 10, 1, "Texto", List.of(), List.of()));
             Recipe r = new Recipe();
             r.setId((long) i);
-            when(recipeService.saveRecipeFromDTO(any(), anyString(), any(), anyString())).thenReturn(r);
+            when(recipeService.saveRecipeFromDTO(any(), anyString(), any(), anyString(), eq(url))).thenReturn(r);
 
             service.importRecipeFromVideoUrl(appUser, url);
         }
@@ -165,7 +165,7 @@ class VideoImportServiceTest {
                 .thenReturn(new RecipeResponseDTO(true, null, "Prato " + i, "lanche", "@chef", 10, 1, "Texto", List.of(), List.of()));
             Recipe r = new Recipe();
             r.setId(200L + i);
-            when(recipeService.saveRecipeFromDTO(any(), anyString(), any(), anyString())).thenReturn(r);
+            when(recipeService.saveRecipeFromDTO(any(), anyString(), any(), anyString(), eq(url))).thenReturn(r);
 
             var res = unlimitedService.importRecipeFromVideoUrl(appUser, url);
             assertFalse(res.replayed());

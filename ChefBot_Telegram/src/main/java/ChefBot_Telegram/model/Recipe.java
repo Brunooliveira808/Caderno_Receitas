@@ -27,6 +27,9 @@ public class Recipe {
     @Column(name = "source_author")
     private String sourceAuthor;
 
+    @Column(name = "source_video_url", length = 2048)
+    private String sourceVideoUrl;
+
     @Column(name = "prep_time_minutes")
     private Integer prepTimeMinutes;
 
@@ -82,6 +85,9 @@ public class Recipe {
 
     public String getSourceAuthor() { return sourceAuthor; }
     public void setSourceAuthor(String sourceAuthor) { this.sourceAuthor = sourceAuthor; }
+
+    public String getSourceVideoUrl() { return sourceVideoUrl; }
+    public void setSourceVideoUrl(String sourceVideoUrl) { this.sourceVideoUrl = sourceVideoUrl; }
 
     public Integer getPrepTimeMinutes() { return prepTimeMinutes; }
     public void setPrepTimeMinutes(Integer prepTimeMinutes) { this.prepTimeMinutes = prepTimeMinutes; }

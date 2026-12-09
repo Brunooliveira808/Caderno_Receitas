@@ -69,6 +69,7 @@ class RecipeControllerVideoTest {
         recipe.setId(55L);
         recipe.setTitle("Panqueca Fit");
         recipe.setCategory("café da manhã");
+        recipe.setSourceVideoUrl("https://www.youtube.com/shorts/dQw4w9WgXcQ");
         recipe.setUser(u);
 
         when(recipeService.resolveAuthorUsername(recipe)).thenReturn("chefcat");
@@ -81,7 +82,8 @@ class RecipeControllerVideoTest {
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id").value(55))
             .andExpect(jsonPath("$.title").value("Panqueca Fit"))
-            .andExpect(jsonPath("$.category").value("café da manhã"));
+            .andExpect(jsonPath("$.category").value("café da manhã"))
+            .andExpect(jsonPath("$.sourceVideoUrl").value("https://www.youtube.com/shorts/dQw4w9WgXcQ"));
     }
 
     @Test

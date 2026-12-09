@@ -122,14 +122,20 @@ class VideoExtractorClientTest {
     }
 
     @Test
-    void prodStartupRequiresStrongInternalSecret() {
+    void prodDisablesVideoImportGracefullyWhenInternalSecretMissingOrWeak() {
         MockEnvironment env = new MockEnvironment();
         env.setActiveProfiles("prod");
         RestClient rc = RestClient.builder().build();
 
-        assertThrows(IllegalStateException.class, () ->
-            new VideoExtractorClient(rc, objectMapper, "http://video-extractor:8001", "short", env)
+        VideoExtractorClient disabledClient = new VideoExtractorClient(rc, objectMapper, "http://video-extractor:8001", "short", env);
+        assertFalse(disabledClient.isConfigured());
+
+        VideoExtractionException ex = assertThrows(
+            VideoExtractionException.class,
+            () -> disabledClient.extractVideoContext("https://www.youtube.com/shorts/dQw4w9WgXcQ")
         );
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, ex.getStatus());
+        assertEquals("VIDEO_IMPORT_NOT_CONFIGURED", ex.getErrorCode());
     }
 
     private static byte[] buildMultipart(String boundary, String metaJson, byte[] audio, byte[][] frames) throws IOException {

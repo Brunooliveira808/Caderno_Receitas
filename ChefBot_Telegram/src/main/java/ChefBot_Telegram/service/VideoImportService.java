@@ -11,6 +11,7 @@ import ChefBot_Telegram.security.VideoUrlValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -33,8 +34,8 @@ public class VideoImportService {
 
     private static final Logger log = LoggerFactory.getLogger(VideoImportService.class);
 
-    static final int MAX_REQUESTS_PER_15_MIN = 3;
-    static final int MAX_REQUESTS_PER_24_HOURS = 10;
+    static final int DEFAULT_MAX_REQUESTS_PER_15_MIN = 10;
+    static final int DEFAULT_MAX_REQUESTS_PER_24_HOURS = 30;
     static final Duration IDEMPOTENCY_TTL = Duration.ofSeconds(120);
     static final Duration IN_FLIGHT_TTL = Duration.ofSeconds(100);
     static final int MAX_JVM_CONCURRENT_EXTRACTIONS = 2;
@@ -48,6 +49,8 @@ public class VideoImportService {
     private final GeminiService geminiService;
     private final RecipeService recipeService;
     private final UserService userService;
+    private final int maxRequestsPer15Min;
+    private final int maxRequestsPer24Hours;
     private final Clock clock;
 
     private final Semaphore globalJvmSemaphore = new Semaphore(MAX_JVM_CONCURRENT_EXTRACTIONS);
@@ -62,8 +65,19 @@ public class VideoImportService {
             VideoExtractorClient videoExtractorClient,
             GeminiService geminiService,
             RecipeService recipeService,
-            UserService userService) {
-        this(videoUrlValidator, videoExtractorClient, geminiService, recipeService, userService, Clock.systemUTC());
+            UserService userService,
+            @Value("${video.import.rate-limit.per-15-min:" + DEFAULT_MAX_REQUESTS_PER_15_MIN + "}") int maxRequestsPer15Min,
+            @Value("${video.import.rate-limit.per-24-hours:" + DEFAULT_MAX_REQUESTS_PER_24_HOURS + "}") int maxRequestsPer24Hours) {
+        this(
+            videoUrlValidator,
+            videoExtractorClient,
+            geminiService,
+            recipeService,
+            userService,
+            maxRequestsPer15Min,
+            maxRequestsPer24Hours,
+            Clock.systemUTC()
+        );
     }
 
     VideoImportService(
@@ -72,12 +86,16 @@ public class VideoImportService {
             GeminiService geminiService,
             RecipeService recipeService,
             UserService userService,
+            int maxRequestsPer15Min,
+            int maxRequestsPer24Hours,
             Clock clock) {
         this.videoUrlValidator = videoUrlValidator;
         this.videoExtractorClient = videoExtractorClient;
         this.geminiService = geminiService;
         this.recipeService = recipeService;
         this.userService = userService;
+        this.maxRequestsPer15Min = Math.max(1, maxRequestsPer15Min);
+        this.maxRequestsPer24Hours = Math.max(this.maxRequestsPer15Min, maxRequestsPer24Hours);
         this.clock = clock;
     }
 
@@ -229,7 +247,7 @@ public class VideoImportService {
             while (!timestamps.isEmpty() && timestamps.peekFirst().isBefore(cutoff24h)) {
                 timestamps.removeFirst();
             }
-            if (timestamps.size() >= MAX_REQUESTS_PER_24_HOURS) {
+            if (timestamps.size() >= maxRequestsPer24Hours) {
                 long retryAfter = Math.max(60L, Duration.between(now, timestamps.peekFirst().plus(Duration.ofHours(24))).getSeconds());
                 throw new VideoExtractionException(
                     HttpStatus.TOO_MANY_REQUESTS,
@@ -250,7 +268,7 @@ public class VideoImportService {
                     recentCount++;
                 }
             }
-            if (recentCount >= MAX_REQUESTS_PER_15_MIN && oldestRecent != null) {
+            if (recentCount >= maxRequestsPer15Min && oldestRecent != null) {
                 long retryAfter = Math.max(15L, Duration.between(now, oldestRecent.plus(Duration.ofMinutes(15))).getSeconds());
                 throw new VideoExtractionException(
                     HttpStatus.TOO_MANY_REQUESTS,

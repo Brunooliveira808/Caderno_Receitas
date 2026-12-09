@@ -46,7 +46,7 @@ class VideoImportServiceTest {
         userService = Mockito.mock(UserService.class);
 
         Clock fixedClock = Clock.fixed(Instant.parse("2026-12-09T12:00:00Z"), ZoneOffset.UTC);
-        service = new VideoImportService(urlValidator, extractorClient, geminiService, recipeService, userService, fixedClock);
+        service = new VideoImportService(urlValidator, extractorClient, geminiService, recipeService, userService, 3, 10, fixedClock);
 
         appUser = new AppUser("chef@test.com", "hash", "Chef Cat");
         appUser.setId(42L);

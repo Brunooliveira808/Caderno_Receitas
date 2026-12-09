@@ -128,6 +128,23 @@ class VideoImportServiceTest {
     }
 
     @Test
+    void rollsBackRateLimitSlotWhenUpstreamExtractionFails() {
+        String failingUrl = "https://www.youtube.com/shorts/fail0000001";
+        when(urlValidator.validateSyntaxAndCanonicalize(failingUrl))
+            .thenReturn(new VideoUrlValidator.ValidatedVideoUrl(failingUrl, "www.youtube.com", "youtube"));
+        when(extractorClient.extractVideoContext(failingUrl))
+            .thenThrow(new VideoExtractionException(HttpStatus.BAD_GATEWAY, "UPSTREAM_EXTRACTION_FAILED", "Falha temporária."));
+
+        for (int i = 0; i < 4; i++) {
+            VideoExtractionException ex = assertThrows(
+                VideoExtractionException.class,
+                () -> service.importRecipeFromVideoUrl(appUser, failingUrl)
+            );
+            assertEquals("UPSTREAM_EXTRACTION_FAILED", ex.getErrorCode());
+        }
+    }
+
+    @Test
     void throws422WhenGeminiRejectsNonRecipeVideo() {
         String url = "https://www.instagram.com/reel/C8abc_1/";
         when(urlValidator.validateSyntaxAndCanonicalize(url))

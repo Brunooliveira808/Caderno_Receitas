@@ -122,6 +122,8 @@ public class VideoImportService {
 
         boolean acquiredUserSlot = false;
         boolean acquiredJvmPermit = false;
+        boolean rateLimitCharged = false;
+        boolean succeeded = false;
         try {
             // 3. Concorrência máxima por usuário (1 por vez) + cota deslizante (3/15m e 10/24h)
             if (!activeUsers.add(appUser.getId())) {
@@ -137,6 +139,7 @@ public class VideoImportService {
             acquiredUserSlot = true;
 
             enforceRateLimit(appUser.getId(), now);
+            rateLimitCharged = true;
 
             if (!globalJvmSemaphore.tryAcquire()) {
                 throw new VideoExtractionException(
@@ -195,8 +198,12 @@ public class VideoImportService {
             );
 
             completedCache.put(key, new CachedRecipeEntry(saved.getId(), clock.instant().plus(IDEMPOTENCY_TTL)));
+            succeeded = true;
             return new ImportResult(saved, false);
         } finally {
+            if (!succeeded && rateLimitCharged) {
+                rollbackRateLimitToken(appUser.getId(), now);
+            }
             inFlightKeys.remove(key);
             if (acquiredUserSlot) {
                 activeUsers.remove(appUser.getId());
@@ -204,6 +211,14 @@ public class VideoImportService {
             if (acquiredJvmPermit) {
                 globalJvmSemaphore.release();
             }
+        }
+    }
+
+    private void rollbackRateLimitToken(Long userId, Instant token) {
+        Deque<Instant> timestamps = userWindowTimestamps.get(userId);
+        if (timestamps == null) return;
+        synchronized (timestamps) {
+            timestamps.removeLastOccurrence(token);
         }
     }
 

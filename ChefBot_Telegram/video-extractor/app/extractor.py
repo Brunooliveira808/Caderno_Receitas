@@ -301,6 +301,8 @@ def _pick_downloaded_media_file(tmpdir: Path) -> Path | None:
 
 
 def _probe_sync(url: str, settings: Settings) -> dict[str, Any]:
+    node_path = shutil.which("node")
+    js_runtimes = {"node": {"path": node_path}} if node_path else {}
     opts: dict[str, Any] = {
         "allowed_extractors": ALLOWED_YTDLP_EXTRACTORS,
         "noplaylist": True,
@@ -311,7 +313,7 @@ def _probe_sync(url: str, settings: Settings) -> dict[str, Any]:
         "quiet": True,
         "no_warnings": True,
         "no_color": True,
-        "js_runtimes": {"node": {}},
+        "js_runtimes": js_runtimes,
     }
     if settings.cookies_file:
         opts["cookiefile"] = settings.cookies_file
@@ -323,6 +325,8 @@ def _probe_sync(url: str, settings: Settings) -> dict[str, Any]:
 
 
 def _download_sync(url: str, tmpdir: Path, include_subtitles: bool, settings: Settings) -> dict[str, Any]:
+    node_path = shutil.which("node")
+    js_runtimes = {"node": {"path": node_path}} if node_path else {}
     opts: dict[str, Any] = {
         "allowed_extractors": ALLOWED_YTDLP_EXTRACTORS,
         "noplaylist": True,
@@ -341,11 +345,11 @@ def _download_sync(url: str, tmpdir: Path, include_subtitles: bool, settings: Se
         "retries": 2,
         "fragment_retries": 2,
         "concurrent_fragment_downloads": 2,
-        "writesubtitles": include_subtitles,
-        "writeautomaticsub": include_subtitles,
-        "subtitleslangs": ["pt", "pt-BR", "pt-PT", "en", "es"],
-        "subtitlesformat": "vtt/srt/best",
-        "js_runtimes": {"node": {}},
+        # Desativa auto-subtitles no download principal para evitar HTTP 429 do YouTube timedtext;
+        # áudio comprimido + keyframes + caption já entregam contexto completo ao Gemini.
+        "writesubtitles": False,
+        "writeautomaticsub": False,
+        "js_runtimes": js_runtimes,
         "quiet": True,
         "no_warnings": True,
         "no_color": True,

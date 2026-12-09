@@ -31,6 +31,7 @@ public class RestClientConfig {
     @Bean("videoExtractorRestClient")
     public RestClient videoExtractorRestClient() {
         HttpClient httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();

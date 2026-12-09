@@ -42,8 +42,24 @@ O [Render](https://render.com) oferece suporte nativo a Docker e bancos de dados
    - `GEMINI_MODEL`: `gemini-3.1-flash-lite`
    - `TELEGRAM_BOT_TOKEN`: seu token do Telegram
    - `JWT_SECRET`: uma chave secreta aleatória com pelo menos 32 caracteres
+   - *(Opcional — para habilitar extração de receitas por Link de Vídeo):*
+     - `INTERNAL_SERVICE_SECRET`: chave aleatória com pelo menos 32 caracteres (ex: `openssl rand -hex 32`)
+     - `VIDEO_EXTRACTOR_URL`: URL do 2º serviço Python (`video-extractor`, abaixo)
 5. Clique em **Create Web Service**.
 6. O Render fará o build do Dockerfile e gerará uma URL HTTPS (ex: `https://chefbot-telegram.onrender.com`).
+
+### 3. (Opcional) Subir o Microsserviço de Vídeos no Render Free
+Você pode criar um **2º Web Service** gratuito na mesma conta do Render para extrair Shorts, Reels e TikTok (o que também evita disputar os 512 MB de RAM do container Java):
+1. Clique em **New +** > **Web Service** e conecte o mesmo repositório GitHub.
+2. Configure:
+   - **Name**: `chefcat-video-extractor`
+   - **Root Directory**: `ChefBot_Telegram/video-extractor`
+   - **Runtime**: `Docker`
+   - **Plan**: `Free`
+3. Em **Environment Variables**, adicione:
+   - `CHEFCAT_ENV`: `prod`
+   - `INTERNAL_SERVICE_SECRET`: **exatamente a mesma** chave ≥ 32 caracteres usada no serviço Java
+4. Após o deploy, copie a URL gerada (ex: `https://chefcat-video-extractor.onrender.com`) e configure `VIDEO_EXTRACTOR_URL` no serviço Java principal. *(Sem essas duas variáveis, o ChefCat sobe normalmente em produção com Áudio, Texto e Caderno ativos, deixando apenas a importação por vídeo desabilitada.)*
 
 ---
 

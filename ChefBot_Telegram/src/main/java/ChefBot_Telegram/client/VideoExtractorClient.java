@@ -36,6 +36,7 @@ public class VideoExtractorClient {
     private final ObjectMapper objectMapper;
     private final String baseUrl;
     private final String internalToken;
+    private final boolean configured;
 
     @Autowired
     public VideoExtractorClient(
@@ -49,19 +50,45 @@ public class VideoExtractorClient {
         this.baseUrl = normalizeBaseUrl(baseUrl);
 
         boolean isProd = environment != null && environment.acceptsProfiles(Profiles.of("prod"));
-        if (isProd && (internalToken == null || internalToken.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES)) {
-            throw new IllegalStateException("INTERNAL_SERVICE_SECRET é obrigatório (>= 32 bytes) em produção.");
+        boolean hasStrongToken = internalToken != null && internalToken.getBytes(StandardCharsets.UTF_8).length >= MIN_SECRET_BYTES;
+        boolean hasValidUrl = this.baseUrl != null && !this.baseUrl.isBlank();
+
+        if (isProd) {
+            if (!hasStrongToken || !hasValidUrl) {
+                log.warn("Extração de vídeo em produção está DESATIVADA (configure INTERNAL_SERVICE_SECRET >= 32 bytes e VIDEO_EXTRACTOR_URL para habilitar). O app seguirá funcionando normalmente para áudio, texto e caderno.");
+                this.configured = false;
+                this.internalToken = "";
+            } else {
+                this.configured = true;
+                this.internalToken = internalToken;
+            }
+        } else {
+            this.configured = hasValidUrl;
+            this.internalToken = (internalToken == null || internalToken.isBlank())
+                ? "dev-local-video-extractor-secret-min-32b"
+                : internalToken;
         }
-        this.internalToken = (internalToken == null || internalToken.isBlank())
-            ? "dev-local-video-extractor-secret-min-32b"
-            : internalToken;
     }
 
     VideoExtractorClient(RestClient restClient, ObjectMapper objectMapper, String baseUrl, String internalToken) {
         this(restClient, objectMapper, baseUrl, internalToken, null);
     }
 
+    public boolean isConfigured() {
+        return configured;
+    }
+
     public ExtractedVideoMediaDTO extractVideoContext(String canonicalUrl) {
+        if (!configured) {
+            throw new VideoExtractionException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "VIDEO_IMPORT_NOT_CONFIGURED",
+                "A importação por link de vídeo não está habilitada neste servidor no momento.",
+                "COPY_CAPTION",
+                null,
+                null
+            );
+        }
         String endpoint = baseUrl + "/v1/extract";
         String requestId = UUID.randomUUID().toString();
         VideoExtractionRequestDTO body = new VideoExtractionRequestDTO(

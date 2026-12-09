@@ -145,6 +145,34 @@ class VideoImportServiceTest {
     }
 
     @Test
+    void bypassesRateLimitWhenDisabledForDevOrQaTesting() {
+        Clock fixedClock = Clock.fixed(Instant.parse("2026-12-09T12:00:00Z"), ZoneOffset.UTC);
+        VideoImportService unlimitedService = new VideoImportService(
+            urlValidator, extractorClient, geminiService, recipeService, userService, false, 1, 1, fixedClock
+        );
+
+        for (int i = 1; i <= 3; i++) {
+            String url = "https://www.youtube.com/shorts/devtest000" + i;
+            when(urlValidator.validateSyntaxAndCanonicalize(url))
+                .thenReturn(new VideoUrlValidator.ValidatedVideoUrl(url, "www.youtube.com", "youtube"));
+            VideoMetadataDTO meta = new VideoMetadataDTO(
+                "d" + i, url, url, "youtube", "Prato " + i, "@chef", "Texto", null, null,
+                20.0, false, null, 0, 0, 0, List.of(), List.of()
+            );
+            when(extractorClient.extractVideoContext(url))
+                .thenReturn(new ExtractedVideoMediaDTO(meta, null, null, List.of()));
+            when(geminiService.extractRecipeFromVideoContext(any()))
+                .thenReturn(new RecipeResponseDTO(true, null, "Prato " + i, "lanche", "@chef", 10, 1, "Texto", List.of(), List.of()));
+            Recipe r = new Recipe();
+            r.setId(200L + i);
+            when(recipeService.saveRecipeFromDTO(any(), anyString(), any(), anyString())).thenReturn(r);
+
+            var res = unlimitedService.importRecipeFromVideoUrl(appUser, url);
+            assertFalse(res.replayed());
+        }
+    }
+
+    @Test
     void throws422WhenGeminiRejectsNonRecipeVideo() {
         String url = "https://www.instagram.com/reel/C8abc_1/";
         when(urlValidator.validateSyntaxAndCanonicalize(url))

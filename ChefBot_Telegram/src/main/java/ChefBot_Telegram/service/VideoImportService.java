@@ -51,6 +51,7 @@ public class VideoImportService {
     private final UserService userService;
     private final int maxRequestsPer15Min;
     private final int maxRequestsPer24Hours;
+    private final boolean rateLimitEnabled;
     private final Clock clock;
 
     private final Semaphore globalJvmSemaphore = new Semaphore(MAX_JVM_CONCURRENT_EXTRACTIONS);
@@ -66,6 +67,7 @@ public class VideoImportService {
             GeminiService geminiService,
             RecipeService recipeService,
             UserService userService,
+            @Value("${video.import.rate-limit.enabled:true}") boolean rateLimitEnabled,
             @Value("${video.import.rate-limit.per-15-min:" + DEFAULT_MAX_REQUESTS_PER_15_MIN + "}") int maxRequestsPer15Min,
             @Value("${video.import.rate-limit.per-24-hours:" + DEFAULT_MAX_REQUESTS_PER_24_HOURS + "}") int maxRequestsPer24Hours) {
         this(
@@ -74,6 +76,7 @@ public class VideoImportService {
             geminiService,
             recipeService,
             userService,
+            rateLimitEnabled,
             maxRequestsPer15Min,
             maxRequestsPer24Hours,
             Clock.systemUTC()
@@ -89,11 +92,35 @@ public class VideoImportService {
             int maxRequestsPer15Min,
             int maxRequestsPer24Hours,
             Clock clock) {
+        this(
+            videoUrlValidator,
+            videoExtractorClient,
+            geminiService,
+            recipeService,
+            userService,
+            true,
+            maxRequestsPer15Min,
+            maxRequestsPer24Hours,
+            clock
+        );
+    }
+
+    VideoImportService(
+            VideoUrlValidator videoUrlValidator,
+            VideoExtractorClient videoExtractorClient,
+            GeminiService geminiService,
+            RecipeService recipeService,
+            UserService userService,
+            boolean rateLimitEnabled,
+            int maxRequestsPer15Min,
+            int maxRequestsPer24Hours,
+            Clock clock) {
         this.videoUrlValidator = videoUrlValidator;
         this.videoExtractorClient = videoExtractorClient;
         this.geminiService = geminiService;
         this.recipeService = recipeService;
         this.userService = userService;
+        this.rateLimitEnabled = rateLimitEnabled;
         this.maxRequestsPer15Min = Math.max(1, maxRequestsPer15Min);
         this.maxRequestsPer24Hours = Math.max(this.maxRequestsPer15Min, maxRequestsPer24Hours);
         this.clock = clock;
@@ -143,21 +170,23 @@ public class VideoImportService {
         boolean rateLimitCharged = false;
         boolean succeeded = false;
         try {
-            // 3. Concorrência máxima por usuário (1 por vez) + cota deslizante (3/15m e 10/24h)
-            if (!activeUsers.add(appUser.getId())) {
-                throw new VideoExtractionException(
-                    HttpStatus.TOO_MANY_REQUESTS,
-                    "CONCURRENT_EXTRACTION_LIMIT",
-                    "Você já possui uma extração de vídeo em andamento. Aguarde finalizar.",
-                    null,
-                    15L,
-                    null
-                );
-            }
-            acquiredUserSlot = true;
+            // 3. Concorrência máxima por usuário (1 por vez) + cota deslizante (apenas quando habilitado)
+            if (rateLimitEnabled) {
+                if (!activeUsers.add(appUser.getId())) {
+                    throw new VideoExtractionException(
+                        HttpStatus.TOO_MANY_REQUESTS,
+                        "CONCURRENT_EXTRACTION_LIMIT",
+                        "Você já possui uma extração de vídeo em andamento. Aguarde finalizar.",
+                        null,
+                        15L,
+                        null
+                    );
+                }
+                acquiredUserSlot = true;
 
-            enforceRateLimit(appUser.getId(), now);
-            rateLimitCharged = true;
+                enforceRateLimit(appUser.getId(), now);
+                rateLimitCharged = true;
+            }
 
             if (!globalJvmSemaphore.tryAcquire()) {
                 throw new VideoExtractionException(

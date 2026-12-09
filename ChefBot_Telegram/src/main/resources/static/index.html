@@ -303,6 +303,30 @@
       transition: box-shadow 0.35s ease, transform 0.25s ease;
     }
 
+    /* Bottom sheets arrastáveis (Detalhes, Adicionar, Editar) */
+    .sheet-panel {
+      will-change: transform, max-height;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-panel.is-dragging {
+      transition: none !important;
+      user-select: none;
+    }
+    .sheet-panel.is-expanded {
+      max-height: 96vh !important;
+    }
+    .sheet-handle-zone {
+      touch-action: none;
+      cursor: grab;
+    }
+    .sheet-handle-zone:active {
+      cursor: grabbing;
+    }
+    .sheet-handle-pill {
+      background-color: var(--text-secondary);
+      opacity: 0.35;
+    }
+
     /* Duolingo-style Splash Screen */
     #duolingo-splash {
       position: fixed;
@@ -653,10 +677,12 @@
 
     <!-- MODAL 1: DETALHES DA RECEITA (Bottom Sheet) -->
     <div id="modal-details" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex flex-col justify-end transition-opacity">
-      <div class="theme-modal rounded-t-3xl max-h-[88vh] overflow-y-auto w-full max-w-md mx-auto p-6 relative shadow-2xl flex flex-col animate-slide-up">
+      <div data-sheet-panel class="theme-modal sheet-panel rounded-t-3xl max-h-[88vh] overflow-y-auto w-full max-w-md mx-auto p-6 relative shadow-2xl flex flex-col animate-slide-up">
         
-        <!-- Puxador -->
-        <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4 cursor-pointer" onclick="closeDetailsModal()"></div>
+        <!-- Puxador arrastável -->
+        <div data-sheet-handle class="sheet-handle-zone -mx-6 -mt-6 px-6 pt-4 pb-3 mb-2 flex justify-center">
+          <div class="w-12 h-1.5 rounded-full sheet-handle-pill"></div>
+        </div>
 
         <!-- Cabeçalho do Detalhe -->
         <div class="flex items-start justify-between gap-3">
@@ -715,11 +741,13 @@
       </div>
     </div>
 
-    <!-- MODAL 2: ADICIONAR RECEITA (Áudio ou Texto com IA) -->
+    <!-- MODAL 2: ADICIONAR RECEITA (Áudio, Vídeo ou Texto com IA) -->
     <div id="modal-add" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex flex-col justify-end transition-opacity">
-      <div class="theme-modal rounded-t-3xl max-h-[90vh] overflow-y-auto w-full max-w-md mx-auto p-6 relative shadow-2xl flex flex-col">
+      <div data-sheet-panel class="theme-modal sheet-panel rounded-t-3xl max-h-[90vh] overflow-y-auto w-full max-w-md mx-auto p-6 relative shadow-2xl flex flex-col">
         
-        <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4 cursor-pointer" onclick="closeAddModal()"></div>
+        <div data-sheet-handle class="sheet-handle-zone -mx-6 -mt-6 px-6 pt-4 pb-3 mb-2 flex justify-center">
+          <div class="w-12 h-1.5 rounded-full sheet-handle-pill"></div>
+        </div>
 
         <div class="flex items-center justify-between mb-4">
           <h2 class="font-display text-xl font-bold flex items-center gap-2">
@@ -832,8 +860,10 @@
 
     <!-- MODAL 3: EDITAR RECEITA -->
     <div id="modal-edit" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex flex-col justify-end transition-opacity">
-      <div class="theme-modal rounded-t-3xl max-h-[90vh] overflow-y-auto w-full max-w-md mx-auto p-6 relative shadow-2xl flex flex-col">
-        <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-4 cursor-pointer" onclick="closeEditModal()"></div>
+      <div data-sheet-panel class="theme-modal sheet-panel rounded-t-3xl max-h-[90vh] overflow-y-auto w-full max-w-md mx-auto p-6 relative shadow-2xl flex flex-col">
+        <div data-sheet-handle class="sheet-handle-zone -mx-6 -mt-6 px-6 pt-4 pb-3 mb-2 flex justify-center">
+          <div class="w-12 h-1.5 rounded-full sheet-handle-pill"></div>
+        </div>
         <div class="flex items-center justify-between mb-4">
           <h2 class="font-display text-xl font-bold">Editar Receita</h2>
           <button onclick="closeEditModal()" class="p-2 theme-text-muted hover:text-orange-400 rounded-full hover:bg-white/10 transition">
@@ -884,6 +914,27 @@
             Salvar Alterações
           </button>
         </form>
+      </div>
+    </div>
+
+    <!-- MODAL 5: CONFIRMAÇÃO CUSTOMIZADA DE EXCLUSÃO (Dark / Light) -->
+    <div id="modal-delete-confirm" class="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-5 transition-opacity" onclick="if (event.target === this) closeDeleteConfirmModal()">
+      <div class="theme-modal-card rounded-3xl w-full max-w-xs p-6 relative shadow-2xl text-center">
+        <div class="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-500 mx-auto mb-3.5">
+          <i data-lucide="trash-2" class="w-6 h-6"></i>
+        </div>
+        <h3 class="font-display text-lg font-bold">Excluir receita?</h3>
+        <p id="delete-confirm-desc" class="text-xs theme-text-muted mt-1.5 leading-relaxed">
+          Tem certeza que deseja excluir esta receita do seu caderno?
+        </p>
+        <div class="flex items-center gap-2.5 mt-5">
+          <button type="button" id="btn-cancel-delete" onclick="closeDeleteConfirmModal()" class="flex-1 py-3 rounded-2xl text-xs font-bold border theme-divider hover:bg-orange-500/10 transition">
+            Cancelar
+          </button>
+          <button type="button" id="btn-confirm-delete" onclick="confirmDeleteRecipe()" class="flex-1 py-3 rounded-2xl text-xs font-extrabold bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/25 active:scale-95 transition">
+            Excluir
+          </button>
+        </div>
       </div>
     </div>
 
@@ -1481,12 +1532,15 @@
         deleteRecipe(recipe.id);
       };
 
+      resetSheetState(document.getElementById('modal-details'));
       document.getElementById('modal-details').classList.remove('hidden');
       safeCreateIcons();
     }
 
     function closeDetailsModal() {
-      document.getElementById('modal-details').classList.add('hidden');
+      const modal = document.getElementById('modal-details');
+      modal.classList.add('hidden');
+      resetSheetState(modal);
     }
 
     // 8. MODAL ADICIONAR
@@ -1651,6 +1705,7 @@
         openAuthModal();
         return;
       }
+      resetSheetState(document.getElementById('modal-add'));
       document.getElementById('modal-add').classList.remove('hidden');
       clearAddError();
       const vidInput = document.getElementById('video-url-input');
@@ -1660,7 +1715,9 @@
     }
 
     function closeAddModal() {
-      document.getElementById('modal-add').classList.add('hidden');
+      const modal = document.getElementById('modal-add');
+      modal.classList.add('hidden');
+      resetSheetState(modal);
       clearAddError();
       const vidInput = document.getElementById('video-url-input');
       if (vidInput) vidInput.value = '';
@@ -2065,11 +2122,14 @@
         .map(ins => ins.description || ins.instructionText || '')
         .join('\n');
 
+      resetSheetState(document.getElementById('modal-edit'));
       document.getElementById('modal-edit').classList.remove('hidden');
     }
 
     function closeEditModal() {
-      document.getElementById('modal-edit').classList.add('hidden');
+      const modal = document.getElementById('modal-edit');
+      modal.classList.add('hidden');
+      resetSheetState(modal);
       editingRecipeId = null;
     }
 
@@ -2106,22 +2166,209 @@
       }
     }
 
-    async function deleteRecipe(recipeId) {
-      if (!confirm('Deseja realmente excluir esta receita do seu caderno?')) return;
+    let pendingDeleteRecipeId = null;
+    let isDeletingRecipe = false;
+
+    function deleteRecipe(recipeId) {
+      pendingDeleteRecipeId = recipeId;
+      const recipe = allRecipes.find(r => r.id === recipeId);
+      const descEl = document.getElementById('delete-confirm-desc');
+      if (descEl) {
+        descEl.innerText = recipe && recipe.title
+          ? `Tem certeza que deseja excluir "${recipe.title}" do seu caderno? Essa ação não pode ser desfeita.`
+          : 'Tem certeza que deseja excluir esta receita do seu caderno? Essa ação não pode ser desfeita.';
+      }
+      const confirmBtn = document.getElementById('btn-confirm-delete');
+      if (confirmBtn) {
+        confirmBtn.disabled = false;
+        confirmBtn.innerText = 'Excluir';
+      }
+      const modal = document.getElementById('modal-delete-confirm');
+      if (modal) {
+        modal.classList.remove('hidden');
+        safeCreateIcons();
+      }
+    }
+
+    function closeDeleteConfirmModal() {
+      if (isDeletingRecipe) return;
+      pendingDeleteRecipeId = null;
+      const modal = document.getElementById('modal-delete-confirm');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function confirmDeleteRecipe() {
+      if (!pendingDeleteRecipeId || isDeletingRecipe) return;
+      const recipeId = pendingDeleteRecipeId;
+      isDeletingRecipe = true;
+      const confirmBtn = document.getElementById('btn-confirm-delete');
+      if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.innerText = 'Excluindo...';
+      }
+
       try {
         const res = await fetch(`/api/recipes/${recipeId}`, {
           method: 'DELETE',
           headers: authHeaders()
         });
         if (res.ok) {
+          isDeletingRecipe = false;
+          closeDeleteConfirmModal();
           showToast('Receita removida do caderno.', 'info');
           fetchRecipes();
         } else {
+          isDeletingRecipe = false;
+          closeDeleteConfirmModal();
           showToast('Erro ao excluir receita.', 'error');
         }
       } catch (e) {
+        isDeletingRecipe = false;
+        closeDeleteConfirmModal();
         showToast('Erro ao excluir receita.', 'error');
       }
+    }
+
+    // Gestos de arrastar para cima/baixo + fechar ao tocar fora nas bottom sheets
+    function resetSheetState(modalEl) {
+      if (!modalEl) return;
+      modalEl.style.opacity = '';
+      const sheet = modalEl.querySelector('[data-sheet-panel]');
+      if (sheet) {
+        sheet.classList.remove('is-dragging', 'is-expanded');
+        sheet.style.transform = '';
+      }
+    }
+
+    function setupDraggableSheet(modalId, closeFn) {
+      const modalEl = document.getElementById(modalId);
+      if (!modalEl) return;
+      const sheet = modalEl.querySelector('[data-sheet-panel]');
+      const handle = modalEl.querySelector('[data-sheet-handle]');
+      if (!sheet) return;
+
+      let startY = 0;
+      let startTime = 0;
+      let currentDelta = 0;
+      let dragging = false;
+      let startedFromHandle = false;
+      let suppressBackdropClickUntil = 0;
+
+      modalEl.addEventListener('click', (e) => {
+        if (Date.now() < suppressBackdropClickUntil) return;
+        if (e.target === modalEl) {
+          closeFn();
+        }
+      });
+
+      const getClientY = (ev) => (ev.touches && ev.touches[0]) ? ev.touches[0].clientY : ev.clientY;
+
+      const onStart = (ev) => {
+        if (ev.type === 'mousedown' && ev.button !== 0) return;
+        const hitHandle = handle && (ev.target === handle || handle.contains(ev.target));
+        if (!hitHandle && sheet.scrollTop > 0) return;
+        startedFromHandle = Boolean(hitHandle);
+        startY = getClientY(ev);
+        startTime = Date.now();
+        currentDelta = 0;
+        dragging = hitHandle;
+      };
+
+      const onMove = (ev) => {
+        if (!startY && startY !== 0) return;
+        if (startTime === 0) return;
+        const y = getClientY(ev);
+        if (y === undefined) return;
+        const delta = y - startY;
+
+        if (!dragging) {
+          // Só assume gesto fora do puxador se puxar para baixo no topo da rolagem
+          if (!startedFromHandle && sheet.scrollTop <= 0 && delta > 8) {
+            dragging = true;
+            startY = y;
+            currentDelta = 0;
+          } else {
+            return;
+          }
+        }
+
+        if (ev.cancelable) ev.preventDefault();
+        currentDelta = delta;
+        sheet.classList.add('is-dragging');
+
+        if (delta > 0) {
+          sheet.style.transform = `translateY(${delta}px)`;
+          const ratio = Math.max(0.25, 1 - delta / 420);
+          modalEl.style.opacity = String(ratio);
+        } else {
+          // Arrasto suave para cima sinalizando expansão
+          const pullUp = Math.max(-28, delta * 0.35);
+          sheet.style.transform = `translateY(${pullUp}px)`;
+        }
+      };
+
+      const onEnd = () => {
+        if (startTime === 0) return;
+        const elapsed = Math.max(1, Date.now() - startTime);
+        const wasDragging = dragging;
+        const delta = currentDelta;
+        startTime = 0;
+        dragging = false;
+        currentDelta = 0;
+        sheet.classList.remove('is-dragging');
+        modalEl.style.opacity = '';
+
+        if (!wasDragging) return;
+        suppressBackdropClickUntil = Date.now() + 250;
+
+        const velocityDown = delta / elapsed;
+        if (delta < -35) {
+          sheet.classList.add('is-expanded');
+          sheet.style.transform = '';
+          return;
+        }
+        if (sheet.classList.contains('is-expanded') && delta > 45 && delta < 130 && velocityDown < 0.55) {
+          sheet.classList.remove('is-expanded');
+          sheet.style.transform = '';
+          return;
+        }
+        if (delta > 100 || (delta > 35 && velocityDown > 0.45)) {
+          sheet.style.transform = 'translateY(100%)';
+          modalEl.style.opacity = '0';
+          setTimeout(() => closeFn(), 210);
+        } else {
+          sheet.style.transform = '';
+        }
+      };
+
+      sheet.addEventListener('touchstart', onStart, { passive: true });
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onEnd);
+      window.addEventListener('touchcancel', onEnd);
+
+      if (handle) {
+        handle.addEventListener('mousedown', onStart);
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onEnd);
+      }
+    }
+
+    function initModalGesturesAndBackdrops() {
+      setupDraggableSheet('modal-details', closeDetailsModal);
+      setupDraggableSheet('modal-add', closeAddModal);
+      setupDraggableSheet('modal-edit', closeEditModal);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const del = document.getElementById('modal-delete-confirm');
+        if (del && !del.classList.contains('hidden')) { closeDeleteConfirmModal(); return; }
+        const edit = document.getElementById('modal-edit');
+        if (edit && !edit.classList.contains('hidden')) { closeEditModal(); return; }
+        const add = document.getElementById('modal-add');
+        if (add && !add.classList.contains('hidden')) { closeAddModal(); return; }
+        const det = document.getElementById('modal-details');
+        if (det && !det.classList.contains('hidden')) { closeDetailsModal(); }
+      });
     }
 
     // 10. MODAL AUTENTICAÇÃO
@@ -2454,6 +2701,7 @@
       applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'dark');
       setTimeout(dismissDuolingoSplash, 1900);
       bindAudioPreviewPlayer();
+      initModalGesturesAndBackdrops();
       safeCreateIcons();
       const token = getAuthToken();
       if (!token) {

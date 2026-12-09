@@ -5,37 +5,95 @@ services:
       dockerfile: Dockerfile
     container_name: chefbot-app
     ports:
-      - "8080:8080"
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
     environment:
       - SPRING_PROFILES_ACTIVE=prod
-      - DATABASE_URL=jdbc:postgresql://postgres:5432/chefbot
-      - DATABASE_USERNAME=postgres
-      - DATABASE_PASSWORD=postgres
+      - DATABASE_URL=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-chefbot}
+      - DATABASE_USERNAME=${POSTGRES_USER:-postgres}
+      - DATABASE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.1-flash-lite}
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
-      - JWT_SECRET=${JWT_SECRET:-chefbot_culinario_secret_super_segura_2026_jwt_token_key_123456}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set (min 32 chars)}
+      - JWT_EXPIRATION_DAYS=${JWT_EXPIRATION_DAYS:-30}
+      - VIDEO_EXTRACTOR_URL=http://video-extractor:8001
+      - INTERNAL_SERVICE_SECRET=${INTERNAL_SERVICE_SECRET:?INTERNAL_SERVICE_SECRET must be set (min 32 chars)}
+    mem_limit: 768m
     depends_on:
       postgres:
         condition: service_healthy
+      video-extractor:
+        condition: service_healthy
+    networks:
+      - db-net
+      - extraction-internal
+      - egress-net
+    restart: unless-stopped
+
+  video-extractor:
+    build:
+      context: ./video-extractor
+      dockerfile: Dockerfile
+    container_name: chefbot-video-extractor
+    expose:
+      - "8001"
+    environment:
+      - CHEFCAT_ENV=prod
+      - TMPDIR=/tmp/video-extractor
+      - INTERNAL_SERVICE_SECRET=${INTERNAL_SERVICE_SECRET:?INTERNAL_SERVICE_SECRET must be set (min 32 chars)}
+      - MAX_VIDEO_DURATION_SECONDS=${MAX_VIDEO_DURATION_SECONDS:-90}
+      - MAX_VIDEO_FRAMES=${MAX_VIDEO_FRAMES:-6}
+    mem_limit: 512m
+    pids_limit: 64
+    cpus: "1.0"
+    read_only: true
+    tmpfs:
+      - /tmp/video-extractor:rw,noexec,nosuid,nodev,size=256m,uid=10001,gid=10001
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - extraction-internal
+      - egress-net
     restart: unless-stopped
 
   postgres:
     image: postgres:16-alpine
     container_name: chefbot-postgres
     ports:
-      - "${POSTGRES_PORT:-5434}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
     environment:
-      - POSTGRES_DB=chefbot
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=${POSTGRES_DB:-chefbot}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
     volumes:
       - chefbot-pgdata:/var/lib/postgresql/data
+    mem_limit: 256m
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-chefbot}"]
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - db-net
     restart: unless-stopped
+
+networks:
+  db-net:
+    driver: bridge
+    internal: true
+  extraction-internal:
+    driver: bridge
+    internal: true
+  egress-net:
+    driver: bridge
 
 volumes:
   chefbot-pgdata:

@@ -680,13 +680,16 @@
           </button>
         </div>
 
-        <!-- Seletor de Modo: Áudio vs Texto -->
-        <div class="flex theme-segmented p-1 rounded-2xl mb-5">
-          <button id="tab-btn-audio" onclick="setAddMode('audio')" class="flex-1 py-2.5 rounded-xl text-xs font-bold transition theme-segmented-active flex items-center justify-center gap-1.5">
-            <i data-lucide="mic" class="w-4 h-4 text-orange-500"></i> Gravar Áudio
+        <!-- Seletor de Modo: Áudio vs Vídeo vs Texto -->
+        <div class="flex theme-segmented p-1 rounded-2xl mb-5 gap-1">
+          <button id="tab-btn-audio" onclick="setAddMode('audio')" class="flex-1 px-2 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition theme-segmented-active flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="mic" class="w-4 h-4 shrink-0"></i> Áudio
           </button>
-          <button id="tab-btn-text" onclick="setAddMode('text')" class="flex-1 py-2.5 rounded-xl text-xs font-bold transition theme-text-muted hover:text-orange-400 flex items-center justify-center gap-1.5">
-            <i data-lucide="type" class="w-4 h-4"></i> Digitar Texto
+          <button id="tab-btn-video" onclick="setAddMode('video')" class="flex-1 px-2 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition theme-text-muted hover:text-orange-400 flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="video" class="w-4 h-4 shrink-0"></i> Link de Vídeo
+          </button>
+          <button id="tab-btn-text" onclick="setAddMode('text')" class="flex-1 px-2 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition theme-text-muted hover:text-orange-400 flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="type" class="w-4 h-4 shrink-0"></i> Texto
           </button>
         </div>
 
@@ -733,16 +736,45 @@
           </button>
         </div>
 
+        <!-- MODO VÍDEO -->
+        <div id="add-mode-video" class="hidden flex flex-col gap-4">
+          <div class="relative flex items-center">
+            <i data-lucide="link" class="w-4 h-4 theme-text-muted absolute left-3.5 pointer-events-none"></i>
+            <input
+              id="video-url-input"
+              type="url"
+              inputmode="url"
+              autocomplete="off"
+              placeholder="Cole o link do Reels, TikTok ou Shorts..."
+              class="w-full pl-10 pr-20 py-3.5 theme-input rounded-2xl text-sm focus:outline-none font-sans"
+            >
+            <button type="button" onclick="pasteVideoUrlFromClipboard()" class="absolute right-2 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-orange-500/20 text-orange-400 hover:bg-orange-500/30 transition">
+              Colar
+            </button>
+          </div>
+          <p class="text-[11px] theme-text-muted leading-relaxed">
+            Suporta vídeos curtos de até <strong>90 segundos</strong> (YouTube Shorts, Instagram Reels e TikTok). A IA lê legenda, áudio e textos na tela.
+          </p>
+          <button id="btn-send-video" onclick="sendVideoRecipe()" class="w-full py-3.5 theme-btn-primary font-bold rounded-2xl transition flex items-center justify-center gap-2">
+            <i data-lucide="clapperboard" class="w-5 h-5 text-white"></i> Importar Receita do Vídeo
+          </button>
+        </div>
+
         <!-- Alerta de Erro Inline no Modal de Adicionar Receita -->
-        <div id="add-error-msg" role="alert" class="hidden mt-3 p-3.5 rounded-2xl bg-red-500/15 text-red-300 text-xs font-semibold border border-red-500/30 flex items-start gap-2.5">
-          <i data-lucide="alert-circle" class="w-4 h-4 text-red-400 shrink-0 mt-0.5"></i>
-          <span id="add-error-text" class="leading-relaxed"></span>
+        <div id="add-error-msg" role="alert" class="hidden mt-3 p-3.5 rounded-2xl bg-red-500/15 text-red-300 text-xs font-semibold border border-red-500/30 flex flex-col gap-2">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="alert-circle" class="w-4 h-4 text-red-400 shrink-0 mt-0.5"></i>
+            <span id="add-error-text" class="leading-relaxed"></span>
+          </div>
+          <button id="add-error-fallback-btn" type="button" onclick="switchToTextFallbackFromVideo()" class="hidden self-start ml-6 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-orange-500/20 text-orange-300 hover:bg-orange-500/30 border border-orange-500/30 transition">
+            Colar legenda como Texto
+          </button>
         </div>
 
         <!-- Loading de Processamento IA -->
         <div id="ai-processing" class="hidden flex flex-col items-center justify-center py-6 gap-3">
           <div class="w-9 h-9 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
-          <p class="text-xs font-bold theme-text-muted">A Inteligência Artificial está estruturando sua receita...</p>
+          <p id="ai-processing-text" class="text-xs font-bold theme-text-muted text-center">A Inteligência Artificial está estruturando sua receita...</p>
         </div>
       </div>
     </div>
@@ -1541,11 +1573,13 @@
       if (barContainer) barContainer.classList.add('hidden');
     }
 
-    function showAddError(message) {
+    function showAddError(message, showCopyCaptionFallback = false) {
       const box = document.getElementById('add-error-msg');
       const textEl = document.getElementById('add-error-text');
+      const fallbackBtn = document.getElementById('add-error-fallback-btn');
       if (box && textEl) {
         textEl.innerText = message;
+        if (fallbackBtn) fallbackBtn.classList.toggle('hidden', !showCopyCaptionFallback);
         box.classList.remove('hidden');
         safeCreateIcons();
       }
@@ -1554,8 +1588,10 @@
     function clearAddError() {
       const box = document.getElementById('add-error-msg');
       const textEl = document.getElementById('add-error-text');
+      const fallbackBtn = document.getElementById('add-error-fallback-btn');
       if (box) box.classList.add('hidden');
       if (textEl) textEl.innerText = '';
+      if (fallbackBtn) fallbackBtn.classList.add('hidden');
     }
 
     function openAddModal() {
@@ -1565,6 +1601,8 @@
       }
       document.getElementById('modal-add').classList.remove('hidden');
       clearAddError();
+      const vidInput = document.getElementById('video-url-input');
+      if (vidInput) vidInput.value = '';
       setAddMode('audio');
       resetAudioRecording();
     }
@@ -1572,32 +1610,51 @@
     function closeAddModal() {
       document.getElementById('modal-add').classList.add('hidden');
       clearAddError();
+      const vidInput = document.getElementById('video-url-input');
+      if (vidInput) vidInput.value = '';
       resetAudioRecording();
     }
 
     function setAddMode(mode) {
       currentAddMode = mode;
       clearAddError();
-      const btnAudio = document.getElementById('tab-btn-audio');
-      const btnText = document.getElementById('tab-btn-text');
-      const modeAudio = document.getElementById('add-mode-audio');
-      const modeText = document.getElementById('add-mode-text');
-
-      if (mode === 'audio') {
-        btnAudio.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold transition theme-segmented-active flex items-center justify-center gap-1.5';
-        btnText.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold transition theme-text-muted hover:text-orange-400 flex items-center justify-center gap-1.5';
-        modeAudio.classList.remove('hidden');
-        modeText.classList.add('hidden');
-      } else {
-        if (mediaRecorder && mediaRecorder.state === 'recording') {
-          resetAudioRecording();
-        }
-        btnText.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold transition theme-segmented-active flex items-center justify-center gap-1.5';
-        btnAudio.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold transition theme-text-muted hover:text-orange-400 flex items-center justify-center gap-1.5';
-        modeText.classList.remove('hidden');
-        modeAudio.classList.add('hidden');
+      if (mode !== 'audio' && mediaRecorder && mediaRecorder.state === 'recording') {
+        resetAudioRecording();
       }
+
+      const activeCls = 'flex-1 px-2 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition theme-segmented-active flex items-center justify-center gap-1.5 whitespace-nowrap';
+      const inactiveCls = 'flex-1 px-2 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition theme-text-muted hover:text-orange-400 flex items-center justify-center gap-1.5 whitespace-nowrap';
+
+      const modes = {
+        audio: { btn: document.getElementById('tab-btn-audio'), panel: document.getElementById('add-mode-audio') },
+        video: { btn: document.getElementById('tab-btn-video'), panel: document.getElementById('add-mode-video') },
+        text:  { btn: document.getElementById('tab-btn-text'),  panel: document.getElementById('add-mode-text') }
+      };
+
+      Object.entries(modes).forEach(([key, entry]) => {
+        const isSelected = key === mode;
+        if (entry.btn) entry.btn.className = isSelected ? activeCls : inactiveCls;
+        if (entry.panel) entry.panel.classList.toggle('hidden', !isSelected);
+      });
       safeCreateIcons();
+    }
+
+    function switchToTextFallbackFromVideo() {
+      setAddMode('text');
+      const txt = document.getElementById('text-recipe-input');
+      if (txt) txt.focus();
+    }
+
+    async function pasteVideoUrlFromClipboard() {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const clip = await navigator.clipboard.readText();
+          if (clip) {
+            document.getElementById('video-url-input').value = clip.trim();
+            clearAddError();
+          }
+        }
+      } catch (_) {}
     }
 
     let audioObjectUrl = null;
@@ -1801,6 +1858,66 @@
           showToast(errMsg, 'error');
         }
       } catch (e) {
+        const errMsg = 'Erro ao se conectar com o servidor. Tente novamente.';
+        showAddError(errMsg);
+        showToast(errMsg, 'error');
+      } finally {
+        setAiProcessing(false);
+      }
+    }
+
+    async function sendVideoRecipe() {
+      const inputEl = document.getElementById('video-url-input');
+      const url = (inputEl ? inputEl.value : '').trim();
+      if (!url) {
+        showAddError('Cole o link HTTPS de um vídeo curto (Shorts, Reels ou TikTok).');
+        if (inputEl) inputEl.focus();
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = new URL(url);
+      } catch (_) {
+        showAddError('Link inválido. Copie a URL completa começando com https://');
+        if (inputEl) inputEl.focus();
+        return;
+      }
+
+      if (parsed.protocol !== 'https:') {
+        showAddError('Use apenas links seguros HTTPS do YouTube Shorts, Instagram Reels ou TikTok.');
+        if (inputEl) inputEl.focus();
+        return;
+      }
+
+      clearAddError();
+      setAiProcessing(true, 'Baixando vídeo (≤ 90s) e extraindo receita com IA...');
+
+      try {
+        const res = await fetch('/api/recipes/from-video', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ url })
+        });
+        if (res.status === 401 || res.status === 403) {
+          setAuthToken(null);
+          closeAddModal();
+          openAuthModal();
+          return;
+        }
+        let data = {};
+        try { data = await res.json(); } catch (_) {}
+        if (res.ok) {
+          closeAddModal();
+          showToast('Receita importada do vídeo com sucesso! 🎬', 'success');
+          fetchRecipes();
+        } else {
+          const errMsg = data.error || data.message || 'Não foi possível extrair a receita deste vídeo.';
+          const showFallback = data.suggestedFallback === 'COPY_CAPTION';
+          showAddError(errMsg, showFallback);
+          showToast(errMsg, 'error');
+        }
+      } catch (_) {
         const errMsg = 'Erro ao se conectar com o servidor. Tente novamente.';
         showAddError(errMsg);
         showToast(errMsg, 'error');
@@ -2149,12 +2266,17 @@
       document.getElementById('recipe-list').classList.toggle('hidden', show);
     }
 
-    function setAiProcessing(active) {
+    function setAiProcessing(active, statusText) {
       document.getElementById('ai-processing').classList.toggle('hidden', !active);
-      const btnAudio = document.getElementById('btn-send-audio');
-      const btnText = document.getElementById('btn-send-text');
-      if (btnAudio) btnAudio.disabled = active;
-      if (btnText) btnText.disabled = active;
+      const statusEl = document.getElementById('ai-processing-text');
+      if (statusEl) {
+        statusEl.innerText = statusText || 'A Inteligência Artificial está estruturando sua receita...';
+      }
+      ['btn-send-audio', 'btn-send-text', 'btn-send-video', 'video-url-input', 'tab-btn-audio', 'tab-btn-video', 'tab-btn-text']
+        .forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.disabled = active;
+        });
     }
 
     // Inicialização da aplicação

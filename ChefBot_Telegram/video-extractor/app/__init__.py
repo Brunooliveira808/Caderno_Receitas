@@ -1,0 +1,1 @@
+# ChefCat video-extractor package

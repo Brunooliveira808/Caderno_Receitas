@@ -271,6 +271,38 @@
       z-index: 9999;
     }
 
+    /* Pop-up inferior ao adicionar receita */
+    #recipe-added-banner {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      z-index: 45;
+      pointer-events: none;
+      transform: translateY(120%);
+      opacity: 0;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease-out;
+    }
+    #recipe-added-banner.is-visible {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .recipe-added-card {
+      background: linear-gradient(135deg, #FB923C 0%, #F97316 100%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 14px 32px rgba(234, 88, 12, 0.38);
+    }
+    .recipe-added-btn {
+      background: linear-gradient(180deg, #C2410C 0%, #9A3412 100%);
+      border: 1px solid rgba(255, 237, 213, 0.32);
+      box-shadow: 0 4px 12px rgba(124, 45, 18, 0.32);
+    }
+    .recipe-card-highlight {
+      box-shadow: 0 0 0 2px #F97316, 0 14px 28px rgba(249, 115, 22, 0.28) !important;
+      transition: box-shadow 0.35s ease, transform 0.25s ease;
+    }
+
     /* Duolingo-style Splash Screen */
     #duolingo-splash {
       position: fixed;
@@ -556,6 +588,25 @@
         </button>
       </div>
     </section>
+
+    <!-- POP-UP INFERIOR DE RECEITA ADICIONADA (Dois tons de laranja) -->
+    <div id="recipe-added-banner" role="status" aria-live="polite" class="max-w-md mx-auto px-4">
+      <div class="recipe-added-card rounded-2xl p-2.5 flex items-center gap-3">
+        <div id="recipe-added-icon" class="w-11 h-11 rounded-xl bg-white/20 backdrop-blur-sm border border-white/25 flex items-center justify-center text-2xl shrink-0 shadow-inner">
+          🍳
+        </div>
+        <div class="flex-1 min-w-0">
+          <p id="recipe-added-title" class="font-display font-bold text-sm text-white truncate">Nova Receita</p>
+          <p class="text-[11px] font-bold text-orange-100/95 tracking-wide">Adicionada ao caderno</p>
+        </div>
+        <button type="button" id="btn-view-added-recipe" onclick="goToNewlyAddedRecipe()" class="recipe-added-btn text-white font-extrabold text-xs px-4 py-2 rounded-xl hover:brightness-110 active:scale-95 transition shrink-0">
+          Ver
+        </button>
+        <button type="button" onclick="hideRecipeAddedBanner()" aria-label="Fechar aviso" class="p-1 text-white/80 hover:text-white rounded-lg transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
 
     <!-- ============================================================== -->
     <!-- BARRA FIXA INFERIOR OFICIAL DE 5 BOTÕES (EDGE-TO-EDGE)         -->
@@ -1235,6 +1286,7 @@
 
       recipes.forEach(r => {
         const card = document.createElement('div');
+        card.setAttribute('data-recipe-id', r.id);
         card.className = "theme-card rounded-2xl p-3 shadow-sm hover:shadow-md transition flex items-center gap-3.5 cursor-pointer";
         card.onclick = (e) => {
           if (!e.target.closest('.action-btn')) {
@@ -1808,9 +1860,7 @@
         let data = {};
         try { data = await res.json(); } catch (_) {}
         if (res.ok) {
-          closeAddModal();
-          showToast('Receita transcrita e criada com sucesso! 🍲', 'success');
-          fetchRecipes();
+          await handleRecipeCreatedSuccess(data);
         } else {
           let errMsg = data.error || data.message;
           if (!errMsg) {
@@ -1849,9 +1899,7 @@
         let data = {};
         try { data = await res.json(); } catch (_) {}
         if (res.ok) {
-          closeAddModal();
-          showToast('Receita extraída e salva com sucesso! 📝', 'success');
-          fetchRecipes();
+          await handleRecipeCreatedSuccess(data);
         } else {
           const errMsg = data.error || data.message || 'Não foi possível extrair uma receita deste texto.';
           showAddError(errMsg);
@@ -1908,9 +1956,7 @@
         let data = {};
         try { data = await res.json(); } catch (_) {}
         if (res.ok) {
-          closeAddModal();
-          showToast('Receita importada do vídeo com sucesso! 🎬', 'success');
-          fetchRecipes();
+          await handleRecipeCreatedSuccess(data);
         } else {
           const errMsg = data.error || data.message || 'Não foi possível extrair a receita deste vídeo.';
           const showFallback = data.suggestedFallback === 'COPY_CAPTION';
@@ -1923,6 +1969,78 @@
         showToast(errMsg, 'error');
       } finally {
         setAiProcessing(false);
+      }
+    }
+
+    let pendingAddedRecipe = null;
+    let recipeAddedBannerTimer = null;
+
+    async function handleRecipeCreatedSuccess(recipe) {
+      closeAddModal();
+      await fetchRecipes();
+      showRecipeAddedBanner(recipe);
+    }
+
+    function showRecipeAddedBanner(recipe) {
+      if (!recipe) return;
+      pendingAddedRecipe = recipe;
+      const banner = document.getElementById('recipe-added-banner');
+      const iconEl = document.getElementById('recipe-added-icon');
+      const titleEl = document.getElementById('recipe-added-title');
+      if (!banner || !iconEl || !titleEl) return;
+
+      titleEl.innerText = recipe.title || 'Receita adicionada';
+      if (recipe.imageUrl) {
+        iconEl.innerHTML = `<img src="${recipe.imageUrl}" alt="" class="w-full h-full object-cover rounded-xl">`;
+      } else {
+        iconEl.textContent = getCategoryEmoji(recipe.category);
+      }
+
+      clearTimeout(recipeAddedBannerTimer);
+      banner.classList.add('is-visible');
+      safeCreateIcons();
+      recipeAddedBannerTimer = setTimeout(hideRecipeAddedBanner, 8000);
+    }
+
+    function hideRecipeAddedBanner() {
+      clearTimeout(recipeAddedBannerTimer);
+      const banner = document.getElementById('recipe-added-banner');
+      if (banner) banner.classList.remove('is-visible');
+    }
+
+    async function goToNewlyAddedRecipe() {
+      const target = pendingAddedRecipe;
+      hideRecipeAddedBanner();
+      if (!target || !target.id) return;
+
+      if (activeTab !== 'my-recipes') {
+        switchTab('my-recipes');
+      }
+
+      let card = document.querySelector(`#recipe-list [data-recipe-id="${target.id}"]`);
+      if (!card) {
+        currentFilter = 'Todos';
+        searchQuery = '';
+        const searchInput = document.getElementById('search-input');
+        if (searchInput) searchInput.value = '';
+        const clearBtn = document.getElementById('btn-clear-search');
+        if (clearBtn) clearBtn.classList.add('hidden');
+        document.querySelectorAll('.category-chip').forEach(chip => {
+          const isAll = (chip.getAttribute('data-category') || '').toLowerCase() === 'todos';
+          chip.className = isAll
+            ? 'category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip-active'
+            : 'category-chip px-3.5 py-1.5 rounded-full whitespace-nowrap transition theme-chip';
+        });
+        await fetchRecipes();
+        card = document.querySelector(`#recipe-list [data-recipe-id="${target.id}"]`);
+      }
+
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('recipe-card-highlight');
+        setTimeout(() => card.classList.remove('recipe-card-highlight'), 2600);
+      } else {
+        openDetailsModal(target, false);
       }
     }
 

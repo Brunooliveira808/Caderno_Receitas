@@ -5,14 +5,18 @@ import ChefBot_Telegram.dto.InstructionDTO;
 import ChefBot_Telegram.dto.RecipeResponseDTO;
 import ChefBot_Telegram.dto.RecipeUpdateRequestDTO;
 import ChefBot_Telegram.dto.RecipeWebDTO;
+import ChefBot_Telegram.dto.VideoRecipeRequestDTO;
+import ChefBot_Telegram.exception.VideoExtractionException;
 import ChefBot_Telegram.model.AppUser;
 import ChefBot_Telegram.model.Recipe;
 import ChefBot_Telegram.model.User;
 import ChefBot_Telegram.service.GeminiService;
 import ChefBot_Telegram.service.RecipeService;
 import ChefBot_Telegram.service.UserService;
+import ChefBot_Telegram.service.VideoImportService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -34,14 +38,25 @@ public class RecipeController {
     private final RecipeService recipeService;
     private final GeminiService geminiService;
     private final UserService userService;
+    private final VideoImportService videoImportService;
 
     public RecipeController(
             RecipeService recipeService,
             GeminiService geminiService,
             UserService userService) {
+        this(recipeService, geminiService, userService, null);
+    }
+
+    @Autowired
+    public RecipeController(
+            RecipeService recipeService,
+            GeminiService geminiService,
+            UserService userService,
+            VideoImportService videoImportService) {
         this.recipeService = recipeService;
         this.geminiService = geminiService;
         this.userService = userService;
+        this.videoImportService = videoImportService;
     }
 
     /**
@@ -145,6 +160,34 @@ public class RecipeController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of("error", "Erro ao processar áudio com a IA: " + e.getMessage()));
         }
+    }
+
+    /**
+     * Importa receita a partir de link de vídeo curto (YouTube Shorts, Instagram Reels, TikTok).
+     */
+    @PostMapping("/from-video")
+    public ResponseEntity<RecipeWebDTO> createFromVideo(
+            @AuthenticationPrincipal AppUser user,
+            @RequestBody(required = false) VideoRecipeRequestDTO payload) {
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (videoImportService == null) {
+            throw new VideoExtractionException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "VIDEO_IMPORT_DISABLED",
+                "Importação por vídeo não configurada neste ambiente."
+            );
+        }
+
+        String url = payload != null ? payload.url() : null;
+        VideoImportService.ImportResult result = videoImportService.importRecipeFromVideoUrl(user, url);
+        if (result.replayed()) {
+            return ResponseEntity.ok()
+                .header("X-Idempotent-Replay", "true")
+                .body(toDTO(result.recipe()));
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDTO(result.recipe()));
     }
 
     /**

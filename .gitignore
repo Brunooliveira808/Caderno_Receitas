@@ -28,3 +28,32 @@ application.properties
 
 # Local-only notes & tasks
 tasks/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+cookies.txt
+*.cookies
+**/src/main/resources/application-local*.properties
+
+# Python / video-extractor
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Temp media artifacts
+tmp/
+temp/
+*.mp4
+*.mkv
+*.webm
+*.m4a
+*.mp3
+*.ogg
+*.wav

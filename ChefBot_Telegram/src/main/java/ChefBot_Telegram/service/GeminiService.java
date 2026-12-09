@@ -1,8 +1,10 @@
 package ChefBot_Telegram.service;
 
+import ChefBot_Telegram.dto.ExtractedVideoMediaDTO;
 import ChefBot_Telegram.dto.IngredientDTO;
 import ChefBot_Telegram.dto.InstructionDTO;
 import ChefBot_Telegram.dto.RecipeResponseDTO;
+import ChefBot_Telegram.dto.VideoMetadataDTO;
 import ChefBot_Telegram.model.Ingredient;
 import ChefBot_Telegram.model.Instruction;
 import ChefBot_Telegram.model.Recipe;
@@ -15,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +38,7 @@ public class GeminiService {
     private String primaryModel;
 
     static final int INLINE_AUDIO_MAX_BYTES = 8 * 1024 * 1024;
+    static final int MAX_VIDEO_FRAMES = 6;
     private static final int MAX_OUTPUT_TOKENS = 8192;
 
     private int inlineAudioMaxBytes = INLINE_AUDIO_MAX_BYTES;
@@ -286,6 +290,107 @@ public class GeminiService {
         } finally {
             deleteGeminiFileQuietly(uploaded.name());
         }
+    }
+
+    /**
+     * Extrai receita cruzando contexto textual do vídeo (título, legenda, legendas automáticas),
+     * faixa de áudio comprimida e keyframes visuais (textos exibidos na tela).
+     */
+    public RecipeResponseDTO extractRecipeFromVideoContext(ExtractedVideoMediaDTO media) {
+        if (media == null || media.metadata() == null) {
+            throw new IllegalArgumentException("Contexto do vídeo ausente para processamento.");
+        }
+
+        byte[] audioBytes = media.audioBytes();
+        String cleanAudioMime = (audioBytes != null && audioBytes.length > 0)
+            ? sanitizeAudioMimeType(media.audioMimeType())
+            : null;
+
+        if (audioBytes != null && audioBytes.length > inlineAudioMaxBytes) {
+            UploadedGeminiFile uploaded = uploadAudioToFilesApi(audioBytes, cleanAudioMime);
+            try {
+                waitUntilGeminiFileActive(uploaded);
+                return callGeminiWithFallback(buildVideoContextPayload(media, uploaded.uri(), cleanAudioMime));
+            } finally {
+                deleteGeminiFileQuietly(uploaded.name());
+            }
+        }
+
+        return callGeminiWithFallback(buildVideoContextPayload(media, null, cleanAudioMime));
+    }
+
+    Map<String, Object> buildVideoContextPayload(
+            ExtractedVideoMediaDTO media,
+            String uploadedAudioFileUri,
+            String cleanAudioMime) {
+        VideoMetadataDTO meta = media.metadata();
+        List<Map<String, Object>> parts = new ArrayList<>();
+
+        StringBuilder ctx = new StringBuilder();
+        ctx.append("Contexto extraído de vídeo curto de receita:\n");
+        if (meta.platform() != null && !meta.platform().isBlank()) {
+            ctx.append("- Plataforma: ").append(meta.platform()).append("\n");
+        }
+        if (meta.uploader() != null && !meta.uploader().isBlank()) {
+            ctx.append("- Autor do vídeo: ").append(meta.uploader()).append("\n");
+        }
+        if (meta.title() != null && !meta.title().isBlank()) {
+            ctx.append("- Título do vídeo: ").append(meta.title()).append("\n");
+        }
+        if (meta.caption() != null && !meta.caption().isBlank()) {
+            ctx.append("- Legenda/Descrição (ignore hashtags promocionais e links):\n").append(meta.caption()).append("\n");
+        }
+        if (meta.subtitlesText() != null && !meta.subtitlesText().isBlank()) {
+            ctx.append("- Legendas/Fala transcrita:\n").append(meta.subtitlesText()).append("\n");
+        }
+        parts.add(Map.of("text", ctx.toString()));
+
+        if (uploadedAudioFileUri != null && !uploadedAudioFileUri.isBlank() && cleanAudioMime != null) {
+            parts.add(Map.of("fileData", Map.of(
+                "mimeType", cleanAudioMime,
+                "fileUri", uploadedAudioFileUri
+            )));
+        } else if (media.audioBytes() != null && media.audioBytes().length > 0 && cleanAudioMime != null) {
+            parts.add(Map.of("inlineData", Map.of(
+                "mimeType", cleanAudioMime,
+                "data", Base64.getEncoder().encodeToString(media.audioBytes())
+            )));
+        }
+
+        if (media.frames() != null) {
+            int limit = Math.min(media.frames().size(), MAX_VIDEO_FRAMES);
+            for (int i = 0; i < limit; i++) {
+                byte[] frameBytes = media.frames().get(i);
+                if (frameBytes != null && frameBytes.length > 0) {
+                    parts.add(Map.of("inlineData", Map.of(
+                        "mimeType", "image/jpeg",
+                        "data", Base64.getEncoder().encodeToString(frameBytes)
+                    )));
+                }
+            }
+        }
+
+        parts.add(Map.of(
+            "text",
+            "Cruze todas as fontes acima (áudio falado, texto visível nas imagens do vídeo, legendas e descrição do post). " +
+            "Preencha 'sourceAuthor' com o autor do vídeo se nenhum outro autor for citado na receita. " +
+            "Preencha 'transcription' com um resumo fiel dos passos/ingredientes citados ou exibidos. " +
+            "Se o conteúdo não for uma receita culinária, retorne isRecipe=false."
+        ));
+
+        return Map.of(
+            "system_instruction", Map.of(
+                "parts", List.of(Map.of("text", SYSTEM_PROMPT))
+            ),
+            "contents", List.of(
+                Map.of("parts", parts)
+            ),
+            "generationConfig", Map.of(
+                "responseMimeType", "application/json",
+                "temperature", 0.1,
+                "maxOutputTokens", MAX_OUTPUT_TOKENS
+            )
+        );
     }
 
     UploadedGeminiFile uploadAudioToFilesApi(byte[] audioBytes, String cleanMime) {

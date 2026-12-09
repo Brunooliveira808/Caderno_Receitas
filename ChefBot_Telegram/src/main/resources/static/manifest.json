@@ -4,8 +4,8 @@
   "description": "Seu Caderno Inteligente de Receitas com IA",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#12141A",
-  "theme_color": "#12141A",
+  "background_color": "#F97316",
+  "theme_color": "#F97316",
   "orientation": "portrait-primary",
   "icons": [
     {

@@ -333,10 +333,13 @@ def _download_sync(url: str, tmpdir: Path, include_subtitles: bool, settings: Se
         "playlist_items": "1",
         "ignoreconfig": True,
         "format": (
+            "b[height>=360][height<=540][filesize<15M]/"
+            "bv*[height>=360][height<=540][filesize<15M]+ba/"
+            "b[height<=540][filesize<15M]/"
             "bv*[height<=720][filesize<100M]+ba[filesize<50M]/"
-            "b[height<=720][filesize<120M]/"
-            "bv*[height<=720]+ba/b[height<=720]/b"
+            "b[height<=720]/b"
         ),
+        "format_sort": ["+size", "+tbr"],
         "paths": {"home": str(tmpdir), "temp": str(tmpdir)},
         "outtmpl": "%(id)s.%(ext)s",
         "restrictfilenames": True,
@@ -362,6 +365,14 @@ def _download_sync(url: str, tmpdir: Path, include_subtitles: bool, settings: Se
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=True)
             return dict(info) if info else {}
+
+
+def _has_meaningful_caption(caption: str | None) -> bool:
+    if not caption:
+        return False
+    without_hashtags = re.sub(r"#\S+", " ", caption)
+    clean = re.sub(r"\s+", " ", without_hashtags).strip()
+    return len(clean) >= 80
 
 
 class VideoExtractorService:
@@ -435,12 +446,42 @@ class VideoExtractorService:
 
         max_dur = min(req.max_duration_seconds, self.settings.max_video_duration_seconds)
         probe_duration = probe_info.get("duration")
+        probe_caption = (probe_info.get("description") or "").strip() or None
+        if probe_caption and len(probe_caption) > 4000:
+            probe_caption = probe_caption[:4000].rstrip() + "..."
+        probe_uploader = probe_info.get("uploader") or probe_info.get("channel")
+        if isinstance(probe_uploader, str) and probe_uploader:
+            probe_uploader = probe_uploader.strip()
+
         if probe_duration is not None and float(probe_duration) > float(max_dur):
+            if _has_meaningful_caption(probe_caption):
+                # Vídeo > 90s mas legenda/descrição tem texto rico: extrai sem baixar mídia
+                meta = ExtractMetadata(
+                    request_id=request_id,
+                    source_url=req.url,
+                    canonical_url=canonical,
+                    platform=platform,
+                    title=probe_info.get("title") or None,
+                    uploader=probe_uploader,
+                    caption=probe_caption,
+                    subtitles_text=None,
+                    subtitles_language=None,
+                    duration_seconds=float(probe_duration),
+                    has_audio=False,
+                    audio_mime_type=None,
+                    audio_bytes=0,
+                    frame_count=0,
+                    frames_total_bytes=0,
+                    frame_timestamps_sec=[],
+                    warnings=["DURATION_EXCEEDED_CAPTION_ONLY"],
+                )
+                return ExtractedBundle(metadata=meta, audio_bytes=None, audio_filename=None, frames=[])
+
             raise VideoExtractionFailure(
                 status_code=422,
                 error_code="VIDEO_TOO_LONG",
                 platform=platform,
-                message=f"O vídeo ultrapassa o limite de {max_dur} segundos do MVP. Cole a legenda ou grave um áudio resumindo a receita.",
+                message=f"O vídeo ultrapassa o limite de {max_dur} segundos e não possui receita completa na legenda. Cole a legenda ou comentário na aba Texto!",
                 retryable=False,
                 suggested_fallback="COPY_CAPTION",
                 metadata={"duration_seconds": float(probe_duration), "max_duration_seconds": max_dur},
@@ -452,7 +493,7 @@ class VideoExtractorService:
             try:
                 dl_info = await asyncio.wait_for(
                     asyncio.to_thread(_download_sync, canonical, tmpdir, req.include_subtitles, self.settings),
-                    timeout=35.0,
+                    timeout=65.0,
                 )
             except TimeoutError as exc:
                 raise VideoExtractionFailure(

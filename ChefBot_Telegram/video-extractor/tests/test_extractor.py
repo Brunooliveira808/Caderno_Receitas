@@ -71,8 +71,8 @@ def test_probe_rejects_live_and_videos_over_90s(client, monkeypatch):
     assert resp_live.status_code == 422
     assert resp_live.json()["error_code"] == "LIVE_STREAM_NOT_SUPPORTED"
 
-    # 2. > 90 seconds
-    monkeypatch.setattr("app.extractor._probe_sync", lambda url, s: {"is_live": False, "duration": 95})
+    # 2. > 90 seconds without rich caption -> rejected
+    monkeypatch.setattr("app.extractor._probe_sync", lambda url, s: {"is_live": False, "duration": 95, "description": "#fyp #receita"})
     resp_long = client.post(
         "/v1/extract",
         headers={"X-Internal-Token": DEV_DEFAULT_INTERNAL_SECRET},
@@ -80,6 +80,25 @@ def test_probe_rejects_live_and_videos_over_90s(client, monkeypatch):
     )
     assert resp_long.status_code == 422
     assert resp_long.json()["error_code"] == "VIDEO_TOO_LONG"
+
+    # 3. > 90 seconds WITH rich recipe caption -> succeeds via metadata-only without media download
+    rich_caption = "Ingredientes: 3 cenouras, 3 ovos, 1 xícara de óleo, 2 xícaras de açúcar e 2 xícaras de farinha de trigo. Bata tudo no liquidificador!"
+    monkeypatch.setattr(
+        "app.extractor._probe_sync",
+        lambda url, s: {"is_live": False, "duration": 140, "title": "Bolo", "uploader": "@chef", "description": rich_caption},
+    )
+    resp_caption_only = client.post(
+        "/v1/extract",
+        headers={"X-Internal-Token": DEV_DEFAULT_INTERNAL_SECRET},
+        json={"url": "https://www.youtube.com/shorts/dQw4w9WgXcQ"},
+    )
+    assert resp_caption_only.status_code == 200
+    raw_msg = b"Content-Type: " + resp_caption_only.headers["content-type"].encode("ascii") + b"\r\nMIME-Version: 1.0\r\n\r\n" + resp_caption_only.content
+    parsed = BytesParser(policy=default).parsebytes(raw_msg)
+    meta = json.loads(parsed.get_payload()[0].get_payload(decode=True).decode("utf-8"))
+    assert meta["warnings"] == ["DURATION_EXCEEDED_CAPTION_ONLY"]
+    assert meta["caption"] == rich_caption
+    assert meta["frame_count"] == 0
 
 
 def test_antibot_error_mapped_cleanly(client, monkeypatch):

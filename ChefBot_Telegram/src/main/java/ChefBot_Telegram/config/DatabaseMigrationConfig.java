@@ -24,6 +24,11 @@ public class DatabaseMigrationConfig {
                     "ALTER TABLE app_users ADD COLUMN IF NOT EXISTS username VARCHAR(50);"
                 );
 
+                // 2. Garantir que a coluna source_video_url existe em recipes
+                jdbcTemplate.execute(
+                    "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS source_video_url VARCHAR(2048);"
+                );
+
                 // 2. Garantir que a tabela password_reset_tokens existe
                 jdbcTemplate.execute(
                     "CREATE TABLE IF NOT EXISTS password_reset_tokens (" +

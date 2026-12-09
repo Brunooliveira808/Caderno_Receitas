@@ -241,7 +241,8 @@ public class VideoImportService {
                 recipeUser.getTelegramChatId(),
                 appUser.getName(),
                 enriched,
-                fallbackTranscript
+                fallbackTranscript,
+                validated.canonicalUrl()
             );
 
             completedCache.put(key, new CachedRecipeEntry(saved.getId(), clock.instant().plus(IDEMPOTENCY_TTL)));

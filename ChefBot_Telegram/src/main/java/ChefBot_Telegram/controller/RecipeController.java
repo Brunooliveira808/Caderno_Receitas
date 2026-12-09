@@ -291,6 +291,7 @@ public class RecipeController {
             recipe.getTitle(),
             recipe.getCategory(),
             recipe.getSourceAuthor(),
+            recipe.getSourceVideoUrl(),
             recipe.getPrepTimeMinutes(),
             recipe.getPortions(),
             recipe.getRawTranscript(),

@@ -666,10 +666,18 @@
             </div>
             <h2 id="detail-title" class="font-display text-2xl font-bold mt-2 leading-tight"></h2>
             
-            <div class="flex items-center gap-4 text-xs theme-text-muted mt-2">
+            <div class="flex items-center gap-4 text-xs theme-text-muted mt-2 flex-wrap">
               <span id="detail-time" class="flex items-center gap-1"></span>
               <span id="detail-portions" class="flex items-center gap-1"></span>
               <span id="detail-author" class="flex items-center gap-1"></span>
+            </div>
+
+            <div id="detail-video-link-box" class="hidden mt-3">
+              <a id="detail-video-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-orange-500/15 text-orange-400 hover:bg-orange-500/25 border border-orange-500/35 transition active:scale-95">
+                <i data-lucide="play-circle" class="w-4 h-4 shrink-0"></i>
+                <span id="detail-video-link-label">Ver vídeo original</span>
+                <i data-lucide="external-link" class="w-3.5 h-3.5 opacity-80 shrink-0"></i>
+              </a>
             </div>
           </div>
           <button onclick="closeDetailsModal()" class="p-2 theme-text-muted hover:text-orange-400 rounded-full hover:bg-white/10 transition">
@@ -1419,6 +1427,38 @@
       document.getElementById('detail-time').innerHTML = `<i data-lucide="clock" class="w-4 h-4 text-amber-600"></i> ${recipe.prepTimeMinutes ? recipe.prepTimeMinutes + ' min' : 'Tempo variado'}`;
       document.getElementById('detail-portions').innerHTML = `<i data-lucide="users" class="w-4 h-4 text-amber-600"></i> ${recipe.portions ? recipe.portions + ' porções' : 'Porções livres'}`;
       document.getElementById('detail-author').innerHTML = recipe.authorUsername ? `<i data-lucide="user" class="w-4 h-4"></i> @${recipe.authorUsername}` : (recipe.sourceAuthor ? `<i data-lucide="user" class="w-4 h-4"></i> ${recipe.sourceAuthor}` : '');
+
+      const videoLinkBox = document.getElementById('detail-video-link-box');
+      const videoLinkEl = document.getElementById('detail-video-link');
+      const videoLinkLabel = document.getElementById('detail-video-link-label');
+      if (videoLinkBox && videoLinkEl && videoLinkLabel) {
+        let validUrl = null;
+        if (recipe.sourceVideoUrl) {
+          try {
+            const parsed = new URL(recipe.sourceVideoUrl);
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+              validUrl = parsed.href;
+            }
+          } catch (_) {}
+        }
+        if (validUrl) {
+          videoLinkEl.href = validUrl;
+          const host = new URL(validUrl).hostname.toLowerCase();
+          if (host.includes('instagram.com')) {
+            videoLinkLabel.innerText = 'Ver vídeo original no Instagram';
+          } else if (host.includes('tiktok.com')) {
+            videoLinkLabel.innerText = 'Ver vídeo original no TikTok';
+          } else if (host.includes('youtube.com') || host.includes('youtu.be')) {
+            videoLinkLabel.innerText = 'Ver vídeo original no YouTube';
+          } else {
+            videoLinkLabel.innerText = 'Ver vídeo original';
+          }
+          videoLinkBox.classList.remove('hidden');
+        } else {
+          videoLinkEl.removeAttribute('href');
+          videoLinkBox.classList.add('hidden');
+        }
+      }
 
       const btnEdit = document.getElementById('btn-edit-detail');
       const btnDelete = document.getElementById('btn-delete-detail');

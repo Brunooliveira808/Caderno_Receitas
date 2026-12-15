@@ -1,0 +1,32 @@
+name: Daily Neon Database Backup
+
+on:
+  schedule:
+    # 12:00 BRT (UTC-3) = 15:00 UTC
+    - cron: '0 15 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Run pg_dump
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          mkdir -p backups
+          TIMESTAMP=$(date +%Y-%m-%d_%H-%M-%S)
+          pg_dump --no-owner --no-acl -F c -f "backups/chefbot_${TIMESTAMP}.dump" "$DATABASE_URL"
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-backup-${{ github.run_number }}
+          path: backups/*.dump
+          retention-days: 30
